@@ -1,0 +1,3706 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>사회와 문화 수업 학생 포털</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React 18 UMD (사전 컴파일된 코드를 실행하므로 Babel CDN은 불필요) -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <!-- FontAwesome 아이콘 CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes scaleUp {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-fadeIn {
+      animation: fadeIn 0.4s ease-out forwards;
+    }
+    .animate-scaleUp {
+      animation: scaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen">
+
+  <!-- React App Container Entry Point -->
+  <div id="root">⏳ 페이지를 불러오는 중입니다...</div>
+
+  <!-- Firebase 초기화: 동적 import() 사용 (type="module" 선언이 필요 없어 file:/// 에서도 동작) -->
+  <script>
+    (async function () {
+      try {
+        const { initializeApp } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js");
+        const {
+          getAuth,
+          signInAnonymously,
+          signInWithCustomToken,
+          onAuthStateChanged
+        } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js");
+        const {
+          getFirestore,
+          doc,
+          getDoc,
+          setDoc,
+          onSnapshot,
+          updateDoc,
+          collection,
+          deleteDoc,
+          getDocs,
+          query,
+          where,
+          writeBatch
+        } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+
+        // --- 글로벌 전역 Firebase 설정 주입 ---
+        // ⚠️ 운영자(선생님)가 자신의 Firebase 프로젝트 키로 교체하는 부분입니다.
+        const firebaseConfig = {
+          apiKey: "AIzaSyAnS0EsoStlvmjTPplgXIXmFKQUEZjVNls",
+          authDomain: "culutreclass.firebaseapp.com",
+          projectId: "culutreclass",
+          storageBucket: "culutreclass.firebasestorage.app",
+          messagingSenderId: "699779219884",
+          appId: "1:699779219884:web:16676c041ea373e5853a09",
+          measurementId: "G-WXQ5EY1NVP"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // 전역으로 바인딩하여 아래 메인 스크립트에서 사용
+        window.firebaseDb = db;
+        window.firebaseAuth = auth;
+        window.firebaseSignInAnonymously = signInAnonymously;
+        window.firebaseSignInWithCustomToken = signInWithCustomToken;
+        window.firebaseOnAuthStateChanged = onAuthStateChanged;
+
+        window.fsDoc = doc;
+        window.fsGetDoc = getDoc;
+        window.fsSetDoc = setDoc;
+        window.fsOnSnapshot = onSnapshot;
+        window.fsUpdateDoc = updateDoc;
+        window.fsCollection = collection;
+        window.fsDeleteDoc = deleteDoc;
+        window.fsGetDocs = getDocs;
+        window.fsQuery = query;
+        window.fsWhere = where;
+        window.fsWriteBatch = writeBatch;
+
+        window.__firebaseReady = true;
+        if (window.__onFirebaseReady) window.__onFirebaseReady();
+      } catch (err) {
+        console.error('Firebase 초기화 오류:', err);
+        document.getElementById('root').innerHTML =
+          '<div style="padding:40px;color:#b91c1c;font-family:sans-serif;">' +
+          '⚠️ Firebase 연결 중 오류가 발생했습니다. 인터넷 연결을 확인하거나, F12 콘솔의 에러 메시지를 확인해 주세요.<br><br>' +
+          '오류 내용: ' + (err && err.message ? err.message : err) +
+          '</div>';
+      }
+    })();
+  </script>
+
+  <!-- React 핵심 프로그램 코드 (사전 컴파일된 순수 JavaScript, import/export 없음) -->
+  <script>
+"use strict";
+
+function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
+function _toConsumableArray(r) { return _arrayWithoutHoles(r) || _iterableToArray(r) || _unsupportedIterableToArray(r) || _nonIterableSpread(); }
+function _nonIterableSpread() { throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+function _iterableToArray(r) { if ("undefined" != typeof Symbol && null != r[Symbol.iterator] || null != r["@@iterator"]) return Array.from(r); }
+function _arrayWithoutHoles(r) { if (Array.isArray(r)) return _arrayLikeToArray(r); }
+function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
+function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
+function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: !0, configurable: !0, writable: !0 }) : e[r] = t, e; }
+function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
+function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r || "default"); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
+function _regenerator() { /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */ var e, t, r = "function" == typeof Symbol ? Symbol : {}, n = r.iterator || "@@iterator", o = r.toStringTag || "@@toStringTag"; function i(r, n, o, i) { var c = n && n.prototype instanceof Generator ? n : Generator, u = Object.create(c.prototype); return _regeneratorDefine2(u, "_invoke", function (r, n, o) { var i, c, u, f = 0, p = o || [], y = !1, G = { p: 0, n: 0, v: e, a: d, f: d.bind(e, 4), d: function d(t, r) { return i = t, c = 0, u = e, G.n = r, a; } }; function d(r, n) { for (c = r, u = n, t = 0; !y && f && !o && t < p.length; t++) { var o, i = p[t], d = G.p, l = i[2]; r > 3 ? (o = l === n) && (u = i[(c = i[4]) ? 5 : (c = 3, 3)], i[4] = i[5] = e) : i[0] <= d && ((o = r < 2 && d < i[1]) ? (c = 0, G.v = n, G.n = i[1]) : d < l && (o = r < 3 || i[0] > n || n > l) && (i[4] = r, i[5] = n, G.n = l, c = 0)); } if (o || r > 1) return a; throw y = !0, n; } return function (o, p, l) { if (f > 1) throw TypeError("Generator is already running"); for (y && 1 === p && d(p, l), c = p, u = l; (t = c < 2 ? e : u) || !y;) { i || (c ? c < 3 ? (c > 1 && (G.n = -1), d(c, u)) : G.n = u : G.v = u); try { if (f = 2, i) { if (c || (o = "next"), t = i[o]) { if (!(t = t.call(i, u))) throw TypeError("iterator result is not an object"); if (!t.done) return t; u = t.value, c < 2 && (c = 0); } else 1 === c && (t = i.return) && t.call(i), c < 2 && (u = TypeError("The iterator does not provide a '" + o + "' method"), c = 1); i = e; } else if ((t = (y = G.n < 0) ? u : r.call(n, G)) !== a) break; } catch (t) { i = e, c = 1, u = t; } finally { f = 1; } } return { value: t, done: y }; }; }(r, o, i), !0), u; } var a = {}; function Generator() {} function GeneratorFunction() {} function GeneratorFunctionPrototype() {} t = Object.getPrototypeOf; var c = [][n] ? t(t([][n]())) : (_regeneratorDefine2(t = {}, n, function () { return this; }), t), u = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(c); function f(e) { return Object.setPrototypeOf ? Object.setPrototypeOf(e, GeneratorFunctionPrototype) : (e.__proto__ = GeneratorFunctionPrototype, _regeneratorDefine2(e, o, "GeneratorFunction")), e.prototype = Object.create(u), e; } return GeneratorFunction.prototype = GeneratorFunctionPrototype, _regeneratorDefine2(u, "constructor", GeneratorFunctionPrototype), _regeneratorDefine2(GeneratorFunctionPrototype, "constructor", GeneratorFunction), GeneratorFunction.displayName = "GeneratorFunction", _regeneratorDefine2(GeneratorFunctionPrototype, o, "GeneratorFunction"), _regeneratorDefine2(u), _regeneratorDefine2(u, o, "Generator"), _regeneratorDefine2(u, n, function () { return this; }), _regeneratorDefine2(u, "toString", function () { return "[object Generator]"; }), (_regenerator = function _regenerator() { return { w: i, m: f }; })(); }
+function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { i({}, "", {}); } catch (e) { i = 0; } _regeneratorDefine2 = function _regeneratorDefine(e, r, n, t) { function o(r, n) { _regeneratorDefine2(e, r, function (e) { return this._invoke(r, n, e); }); } r ? i ? i(e, r, { value: n, enumerable: !t, configurable: !t, writable: !t }) : e[r] = n : (o("next", 0), o("throw", 1), o("return", 2)); }, _regeneratorDefine2(e, r, n, t); }
+function _slicedToArray(r, e) { return _arrayWithHoles(r) || _iterableToArrayLimit(r, e) || _unsupportedIterableToArray(r, e) || _nonIterableRest(); }
+function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+function _unsupportedIterableToArray(r, a) { if (r) { if ("string" == typeof r) return _arrayLikeToArray(r, a); var t = {}.toString.call(r).slice(8, -1); return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0; } }
+function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
+function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (null != t) { var e, n, i, u, a = [], f = !0, o = !1; try { if (i = (t = t.call(r)).next, 0 === l) { if (Object(t) !== t) return; f = !1; } else for (; !(f = (e = i.call(t)).done) && (a.push(e.value), a.length !== l); f = !0); } catch (r) { o = !0, n = r; } finally { try { if (!f && null != t.return && (u = t.return(), Object(u) !== u)) return; } finally { if (o) throw n; } } return a; } }
+function _arrayWithHoles(r) { if (Array.isArray(r)) return r; }
+function asyncGeneratorStep(n, t, e, r, o, a, c) { try { var i = n[a](c), u = i.value; } catch (n) { return void e(n); } i.done ? t(u) : Promise.resolve(u).then(r, o); }
+function _asyncToGenerator(n) { return function () { var t = this, e = arguments; return new Promise(function (r, o) { var a = n.apply(t, e); function _next(n) { asyncGeneratorStep(a, r, o, _next, _throw, "next", n); } function _throw(n) { asyncGeneratorStep(a, r, o, _next, _throw, "throw", n); } _next(void 0); }); }; }
+var _React = React,
+  useState = _React.useState,
+  useEffect = _React.useEffect,
+  useRef = _React.useRef;
+
+// ============================================================
+// 전역 상수 / 기본값
+// ============================================================
+
+// 새 수업을 만들 때 채워지는 기본 모둠 구성 (교사가 마법사에서 자유롭게 수정)
+var BLANK_GROUPS = [{
+  id: 1,
+  members: ['모둠원1', '모둠원2', '모둠원3'],
+  topic: '음식'
+}, {
+  id: 2,
+  members: ['모둠원1', '모둠원2', '모둠원3'],
+  topic: '의생활'
+}, {
+  id: 3,
+  members: ['모둠원1', '모둠원2', '모둠원3'],
+  topic: '언어'
+}, {
+  id: 4,
+  members: ['모둠원1', '모둠원2', '모둠원3'],
+  topic: '미디어'
+}];
+var DEFAULT_TOPIC_OPTIONS = ['음식', '의생활', '언어', '미디어', '생활양식', '학교생활', '기술/세계화'];
+var DEFAULT_SPY_OPTIONS = {
+  region: ['A지역', 'B지역', 'C지역'],
+  place: ['공공기관', '박물관', '가게'],
+  item: ['나침반', '커피', '현악기', '음료'],
+  contact: ['최댄스', '나전파', '박종교']
+};
+var DEFAULT_SPY_ANSWERS = {
+  region: 'C지역',
+  place: '박물관',
+  item: '커피',
+  contact: '나전파'
+};
+var DEFAULT_AI_TOPIC_RECOMMENDS = {
+  "음식": {
+    topic: "음식 문화 변동",
+    cases: ["마라탕 & 탕후루 유행 (중국 간식 전파 및 10대 놀이화)", "피자의 정착과 한국화 (불고기, 고구마 피자 등 융합)", "커피와 브런치 문화 (서구식 식습관의 일상 생활화)", "한식의 퓨전화 (김치 타코, 로제 떡볶이 등 새로운 융합 형태)"]
+  },
+  "의생활": {
+    topic: "의생활 문화 변동",
+    cases: ["교복 착용 문화의 변화 (편한 교복, 생활복 도입 등 주체성 회복)", "Y2K 패션 유행의 재현 (세기말 레트로 문화가 글로벌 SNS를 타고 귀환)", "스트리트 웨어의 보편화 (정장 중심에서 캐주얼·개성파 의류로의 대이동)"]
+  },
+  "언어": {
+    topic: "언어 문화 변동",
+    cases: ["인터넷 밈(Meme) 언어의 확산 (유튜브, 틱톡을 통한 트렌디한 어휘 변형)", "신조어 및 줄임말 문화 확산 (디지털 대면 소통 시간 단축화 양상)", "일상 속 영어 및 외래어 사용률의 비약적 증가 및 언어적 혼동 현상"]
+  },
+  "미디어": {
+    topic: "미디어 문화 변동",
+    cases: ["숏폼 콘텐츠와 챌린지 문화 (짧은 댄스나 미션이 또래 문화를 급속 주도)", "먹방 문화의 전 세계적 확산 (한국 고유의 식문화를 해외에 간접 전파)", "OTT(넷플릭스 등) 시청 문화 정착 (지상파에서 개인 맞춤 스트리밍으로 이행)"]
+  },
+  "생활양식": {
+    topic: "생활양식 문화 변동",
+    cases: ["카페 및 디저트 순례 투어 (단순 음용 공간에서 여가와 만남의 주 무대로 변화)", "인생네컷 등 포토부스 문화 (순간을 기록하고 SNS에 공유하는 신종 놀이 방식)", "혼밥 및 1인 가구 라이프스타일의 증가", "당근마켓 등 중고 거래의 보편화 (지역 소통 및 자원 순환 생활양식)"]
+  },
+  "학교생활": {
+    topic: "학교생활 문화 변동",
+    cases: ["태블릿 활용 디지털 필기 문화 (종이 공책에서 굿노트, 노션 등으로 전환)", "수행평가 자료조사와 보고서 작성에 생성형 AI 활용 확대 양상", "개성 있는 컨셉 졸업사진 촬영 문화 (단합과 연출을 결합한 특별한 문화 형성)"]
+  },
+  "기술/세계화": {
+    topic: "기술 및 세계화 문화 변동",
+    cases: ["일상 속 생성형 AI(챗GPT 등) 도구 활용 문화 및 창작 권리 변동", "식당 및 카페 내 키오스크(무인 주문기) 도입과 디지털 소외 계층 문제", "테이블 위 QR코드 스마트 주문 문화 정착 과정 및 대면 상호작용의 감소"]
+  }
+};
+var BLANK_WORKSHEET = {
+  groupLeader: '',
+  groupMembers: '',
+  groupTopic: '',
+  cultureName: '',
+  cultureReason: '',
+  cultureImageBase64: '',
+  pastCulture: '',
+  pastSource: '',
+  factorInternalType: [],
+  factorInternalDesc: '',
+  factorExternalType: [],
+  factorExternalDesc: '',
+  factorExternalSource: '',
+  transPast: '',
+  transForeign: '',
+  transSource: '',
+  resultType: '',
+  resultDesc: '',
+  reflections: [{
+    name: '',
+    text: ''
+  }]
+};
+
+// ============================================================
+// 유틸리티
+// ============================================================
+
+// 학교명+코드를 정규화하여 classroomId(Firestore 문서ID)로 변환
+// 예: "광주고등학교" + "0519" -> "광주고등학교_0519" (공백 제거, 소문자 비교는 하지 않음 - 한글 특성)
+function buildClassroomId(schoolName, accessCode) {
+  var s = (schoolName || '').trim().replace(/\s+/g, '');
+  var c = (accessCode || '').trim().replace(/\s+/g, '');
+  return "".concat(s, "__").concat(c);
+}
+function getLocalSession() {
+  try {
+    var raw = localStorage.getItem('sc_session');
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+function setLocalSession(data) {
+  try {
+    localStorage.setItem('sc_session', JSON.stringify(data));
+  } catch (e) {/* ignore */}
+}
+function clearLocalSession() {
+  try {
+    localStorage.removeItem('sc_session');
+  } catch (e) {/* ignore */}
+}
+function getLocalTeacherClassrooms() {
+  try {
+    var raw = localStorage.getItem('sc_teacher_classrooms');
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+function addLocalTeacherClassroom(entry) {
+  try {
+    var list = getLocalTeacherClassrooms();
+    var exists = list.find(function (c) {
+      return c.classroomId === entry.classroomId;
+    });
+    if (!exists) {
+      list.unshift(entry);
+      localStorage.setItem('sc_teacher_classrooms', JSON.stringify(list.slice(0, 20)));
+    }
+  } catch (e) {/* ignore */}
+}
+
+// Firestore 보안 규칙이 request.auth != null 을 요구하므로,
+// 익명 로그인이 끝나기 전에 읽기/쓰기를 시도하면 'Missing or insufficient permissions' 에러가 난다.
+// RootApp이 앱 시작 시 바로 로그인을 시도하지만, 네트워크가 느릴 경우를 대비해
+// 모든 Firestore 호출 직전에 이 함수로 최대 5초까지 인증 완료를 기다린다.
+function waitForAuth() {
+  return _waitForAuth.apply(this, arguments);
+} // ============================================================
+// 랜딩 화면: 학생 입장 / 교사 수업 만들기·관리
+// ============================================================
+function _waitForAuth() {
+  _waitForAuth = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10() {
+    var maxWaitMs,
+      waited,
+      _args10 = arguments;
+    return _regenerator().w(function (_context10) {
+      while (1) switch (_context10.n) {
+        case 0:
+          maxWaitMs = _args10.length > 0 && _args10[0] !== undefined ? _args10[0] : 5000;
+          waited = 0;
+        case 1:
+          if (!((!window.firebaseAuth || !window.firebaseAuth.currentUser) && waited < maxWaitMs)) {
+            _context10.n = 3;
+            break;
+          }
+          _context10.n = 2;
+          return new Promise(function (resolve) {
+            return setTimeout(resolve, 200);
+          });
+        case 2:
+          waited += 200;
+          _context10.n = 1;
+          break;
+        case 3:
+          return _context10.a(2, !!(window.firebaseAuth && window.firebaseAuth.currentUser));
+      }
+    }, _callee10);
+  }));
+  return _waitForAuth.apply(this, arguments);
+}
+function LandingScreen(_ref) {
+  var onEnterClassroom = _ref.onEnterClassroom,
+    onStartCreate = _ref.onStartCreate,
+    onManageExisting = _ref.onManageExisting;
+  var _useState = useState('student'),
+    _useState2 = _slicedToArray(_useState, 2),
+    mode = _useState2[0],
+    setMode = _useState2[1]; // student | teacher
+  var _useState3 = useState(''),
+    _useState4 = _slicedToArray(_useState3, 2),
+    schoolName = _useState4[0],
+    setSchoolName = _useState4[1];
+  var _useState5 = useState(''),
+    _useState6 = _slicedToArray(_useState5, 2),
+    accessCode = _useState6[0],
+    setAccessCode = _useState6[1];
+  var _useState7 = useState(''),
+    _useState8 = _slicedToArray(_useState7, 2),
+    error = _useState8[0],
+    setError = _useState8[1];
+  var _useState9 = useState(false),
+    _useState0 = _slicedToArray(_useState9, 2),
+    checking = _useState0[0],
+    setChecking = _useState0[1];
+  var recentTeacherRooms = getLocalTeacherClassrooms();
+  var handleStudentEnter = /*#__PURE__*/function () {
+    var _ref2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee(e) {
+      var classroomId, isAuthed, db, ref, snap, _t;
+      return _regenerator().w(function (_context) {
+        while (1) switch (_context.p = _context.n) {
+          case 0:
+            e.preventDefault();
+            setError('');
+            if (!(!schoolName.trim() || !accessCode.trim())) {
+              _context.n = 1;
+              break;
+            }
+            setError('학교명과 접속코드를 모두 입력해 주세요.');
+            return _context.a(2);
+          case 1:
+            setChecking(true);
+            classroomId = buildClassroomId(schoolName, accessCode);
+            _context.p = 2;
+            _context.n = 3;
+            return waitForAuth();
+          case 3:
+            isAuthed = _context.v;
+            if (isAuthed) {
+              _context.n = 4;
+              break;
+            }
+            setError('서버 인증 연결이 지연되고 있습니다. 인터넷 연결을 확인하고 잠시 후 다시 시도해 주세요.');
+            setChecking(false);
+            return _context.a(2);
+          case 4:
+            db = window.firebaseDb;
+            ref = window.fsDoc(db, 'classrooms', classroomId);
+            _context.n = 5;
+            return window.fsGetDoc(ref);
+          case 5:
+            snap = _context.v;
+            if (snap.exists()) {
+              _context.n = 6;
+              break;
+            }
+            setError('해당 학교명과 접속코드로 만들어진 수업방을 찾을 수 없습니다. 선생님께 정확한 정보를 확인해 주세요.');
+            setChecking(false);
+            return _context.a(2);
+          case 6:
+            setLocalSession({
+              classroomId: classroomId,
+              schoolName: schoolName.trim(),
+              role: 'student'
+            });
+            onEnterClassroom(classroomId);
+            _context.n = 8;
+            break;
+          case 7:
+            _context.p = 7;
+            _t = _context.v;
+            console.error(_t);
+            setError('접속 중 오류가 발생했습니다. 네트워크 상태를 확인하고 다시 시도해 주세요.');
+            setChecking(false);
+          case 8:
+            return _context.a(2);
+        }
+      }, _callee, null, [[2, 7]]);
+    }));
+    return function handleStudentEnter(_x) {
+      return _ref2.apply(this, arguments);
+    };
+  }();
+  return /*#__PURE__*/React.createElement("div", {
+    className: "min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 flex items-center justify-center p-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "w-full max-w-lg"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-center mb-8"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "inline-flex items-center gap-2 bg-indigo-500/20 text-indigo-200 text-xs font-bold px-3 py-1.5 rounded-full border border-indigo-400/30 mb-4"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-graduation-cap"
+  }), " \uC0AC\uD68C\uC640 \uBB38\uD654 \uC218\uC5C5 \uD50C\uB7AB\uD3FC"), /*#__PURE__*/React.createElement("h1", {
+    className: "text-2xl md:text-3xl font-extrabold text-white tracking-tight"
+  }, "\uBB38\uD654 \uBCC0\uB3D9 \uD0D0\uAD6C \uC218\uC5C5 \uD3EC\uD138"), /*#__PURE__*/React.createElement("p", {
+    className: "text-indigo-300 text-xs md:text-sm mt-2"
+  }, "\uD559\uAD50\uBCC4 \xB7 \uD559\uAE09\uBCC4 \uB3C5\uB9BD\uB41C \uC218\uC5C5\uBC29\uC5D0\uC11C \uC2A4\uD30C\uC774\uAC8C\uC784, \uBAA8\uB460\uD65C\uB3D9, \uC2E4\uC2DC\uAC04 \uBCF4\uACE0\uC11C\uB97C \uD568\uAED8\uD574\uC694")), /*#__PURE__*/React.createElement("div", {
+    className: "bg-white rounded-3xl shadow-2xl overflow-hidden"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex border-b border-slate-100"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return setMode('student');
+    },
+    className: "flex-1 py-4 text-sm font-bold transition flex items-center justify-center gap-2 ".concat(mode === 'student' ? 'bg-indigo-50 text-indigo-700 border-b-2 border-indigo-600' : 'text-slate-400 hover:bg-slate-50')
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-user-group"
+  }), " \uD559\uC0DD \uC785\uC7A5"), /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return setMode('teacher');
+    },
+    className: "flex-1 py-4 text-sm font-bold transition flex items-center justify-center gap-2 ".concat(mode === 'teacher' ? 'bg-indigo-50 text-indigo-700 border-b-2 border-indigo-600' : 'text-slate-400 hover:bg-slate-50')
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-chalkboard-user"
+  }), " \uAD50\uC0AC \uBA54\uB274")), mode === 'student' ? /*#__PURE__*/React.createElement("form", {
+    onSubmit: handleStudentEnter,
+    className: "p-6 md:p-8 space-y-4"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uD559\uAD50\uBA85"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: schoolName,
+    onChange: function onChange(e) {
+      return setSchoolName(e.target.value);
+    },
+    placeholder: "\uC608: \uD55C\uBE5B\uACE0\uB4F1\uD559\uAD50",
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uC120\uC0DD\uB2D8\uC774 \uC54C\uB824\uC8FC\uC2E0 \uC811\uC18D\uCF54\uB4DC"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: accessCode,
+    onChange: function onChange(e) {
+      return setAccessCode(e.target.value);
+    },
+    placeholder: "\uC608: 0519",
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+  })), error && /*#__PURE__*/React.createElement("div", {
+    className: "bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-3 text-xs font-medium"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-circle-exclamation mr-1.5"
+  }), error), /*#__PURE__*/React.createElement("button", {
+    type: "submit",
+    disabled: checking,
+    className: "w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition flex items-center justify-center gap-2 text-sm"
+  }, checking ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-spinner fa-spin"
+  }), " \uD655\uC778 \uC911...") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-door-open"
+  }), " \uC218\uC5C5\uBC29 \uC785\uC7A5\uD558\uAE30"))) : /*#__PURE__*/React.createElement("div", {
+    className: "p-6 md:p-8 space-y-4"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-slate-500 leading-relaxed"
+  }, "\uC120\uC0DD\uB2D8\uC740 \uC0C8 \uC218\uC5C5\uBC29\uC744 \uC9C1\uC811 \uB9CC\uB4E4\uAC70\uB098, \uC774\uBBF8 \uB9CC\uB4E0 \uC218\uC5C5\uBC29\uC5D0 \uB2E4\uC2DC \uB4E4\uC5B4\uAC00 \uC124\uC815\uC744 \uBCC0\uACBD\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."), /*#__PURE__*/React.createElement("button", {
+    onClick: onStartCreate,
+    className: "w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 rounded-xl transition flex items-center justify-center gap-2 text-sm"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-plus"
+  }), " \uC0C8 \uC218\uC5C5\uBC29 \uB9CC\uB4E4\uAE30"), /*#__PURE__*/React.createElement("div", {
+    className: "border-t border-slate-100 pt-4"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "text-xs font-bold text-slate-500 mb-2"
+  }, "\uAE30\uC874 \uC218\uC5C5\uBC29 \uAD00\uB9AC\uD558\uAE30"), /*#__PURE__*/React.createElement("form", {
+    onSubmit: function onSubmit(e) {
+      e.preventDefault();
+      onManageExisting(schoolName, accessCode);
+    },
+    className: "space-y-2"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: schoolName,
+    onChange: function onChange(e) {
+      return setSchoolName(e.target.value);
+    },
+    placeholder: "\uD559\uAD50\uBA85",
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+  }), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: accessCode,
+    onChange: function onChange(e) {
+      return setAccessCode(e.target.value);
+    },
+    placeholder: "\uC811\uC18D\uCF54\uB4DC",
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+  }), error && /*#__PURE__*/React.createElement("div", {
+    className: "bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-2.5 text-[11px] font-medium"
+  }, error), /*#__PURE__*/React.createElement("button", {
+    type: "submit",
+    className: "w-full bg-white border-2 border-slate-900 text-slate-900 hover:bg-slate-50 font-bold py-2.5 rounded-xl transition text-xs"
+  }, "\uAD00\uB9AC\uC790\uB85C \uB4E4\uC5B4\uAC00\uAE30 (\uBE44\uBC00\uBC88\uD638 \uD655\uC778 \uD544\uC694)"))), recentTeacherRooms.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "border-t border-slate-100 pt-4"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "text-xs font-bold text-slate-500 mb-2"
+  }, "\uC774 \uAE30\uAE30\uC5D0\uC11C \uCD5C\uADFC \uB9CC\uB4E0 \uC218\uC5C5\uBC29"), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-1.5"
+  }, recentTeacherRooms.map(function (room) {
+    return /*#__PURE__*/React.createElement("button", {
+      key: room.classroomId,
+      onClick: function onClick() {
+        return onManageExisting(room.schoolName, room.accessCode, true);
+      },
+      className: "w-full text-left bg-slate-50 hover:bg-indigo-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-700 transition flex items-center justify-between"
+    }, /*#__PURE__*/React.createElement("span", null, room.schoolName, " \xB7 ", room.accessCode), /*#__PURE__*/React.createElement("i", {
+      className: "fa-solid fa-arrow-right text-indigo-500"
+    }));
+  }))))), /*#__PURE__*/React.createElement("p", {
+    className: "text-center text-indigo-400/60 text-[11px] mt-6"
+  }, "\xA9 2026 \uC0AC\uD68C\uC640 \uBB38\uD654 \u2014 \uB514\uC9C0\uD138 \uAD50\uC218\uD559\uC2B5 \uACF5\uAC1C\uC218\uC5C5 \uD3EC\uD138")));
+}
+// ============================================================
+// 교사용 수업 생성 마법사
+// ============================================================
+function CreateClassroomWizard(_ref3) {
+  var onCreated = _ref3.onCreated,
+    onCancel = _ref3.onCancel,
+    prefill = _ref3.prefill;
+  var _useState1 = useState(1),
+    _useState10 = _slicedToArray(_useState1, 2),
+    step = _useState10[0],
+    setStep = _useState10[1];
+  var _useState11 = useState(false),
+    _useState12 = _slicedToArray(_useState11, 2),
+    saving = _useState12[0],
+    setSaving = _useState12[1];
+  var _useState13 = useState(''),
+    _useState14 = _slicedToArray(_useState13, 2),
+    error = _useState14[0],
+    setError = _useState14[1];
+
+  // 1단계: 기본 정보
+  var _useState15 = useState((prefill === null || prefill === void 0 ? void 0 : prefill.schoolName) || ''),
+    _useState16 = _slicedToArray(_useState15, 2),
+    schoolName = _useState16[0],
+    setSchoolName = _useState16[1];
+  var _useState17 = useState((prefill === null || prefill === void 0 ? void 0 : prefill.teacherName) || ''),
+    _useState18 = _slicedToArray(_useState17, 2),
+    teacherName = _useState18[0],
+    setTeacherName = _useState18[1];
+  var _useState19 = useState((prefill === null || prefill === void 0 ? void 0 : prefill.accessCode) || ''),
+    _useState20 = _slicedToArray(_useState19, 2),
+    accessCode = _useState20[0],
+    setAccessCode = _useState20[1];
+  var _useState21 = useState(''),
+    _useState22 = _slicedToArray(_useState21, 2),
+    adminPassword = _useState22[0],
+    setAdminPassword = _useState22[1];
+  var _useState23 = useState('Ⅲ. 일상 문화와 문화 변동'),
+    _useState24 = _slicedToArray(_useState23, 2),
+    unitTitle = _useState24[0],
+    setUnitTitle = _useState24[1];
+  var _useState25 = useState('04. 문화 변동과 문화의 세계화 — 탐구, 분석 그리고 성찰'),
+    _useState26 = _slicedToArray(_useState25, 2),
+    unitSubtitle = _useState26[0],
+    setUnitSubtitle = _useState26[1];
+
+  // 2단계: 모둠
+  var _useState27 = useState(JSON.parse(JSON.stringify(BLANK_GROUPS))),
+    _useState28 = _slicedToArray(_useState27, 2),
+    groups = _useState28[0],
+    setGroups = _useState28[1];
+  var _useState29 = useState([].concat(DEFAULT_TOPIC_OPTIONS)),
+    _useState30 = _slicedToArray(_useState29, 2),
+    topicOptions = _useState30[0],
+    setTopicOptions = _useState30[1];
+
+  // 3단계: 스파이게임
+  var _useState31 = useState(true),
+    _useState32 = _slicedToArray(_useState31, 2),
+    spyEnabled = _useState32[0],
+    setSpyEnabled = _useState32[1];
+  var _useState33 = useState(JSON.parse(JSON.stringify(DEFAULT_SPY_OPTIONS))),
+    _useState34 = _slicedToArray(_useState33, 2),
+    spyOptions = _useState34[0],
+    setSpyOptions = _useState34[1];
+  var _useState35 = useState(_objectSpread({}, DEFAULT_SPY_ANSWERS)),
+    _useState36 = _slicedToArray(_useState35, 2),
+    spyAnswers = _useState36[0],
+    setSpyAnswers = _useState36[1];
+  var _useState37 = useState(''),
+    _useState38 = _slicedToArray(_useState37, 2),
+    teacherSignature = _useState38[0],
+    setTeacherSignature = _useState38[1];
+  var _useState39 = useState(new Date().toISOString().slice(0, 10).replace(/-/g, '. ') + '.'),
+    _useState40 = _slicedToArray(_useState39, 2),
+    certificateDate = _useState40[0],
+    setCertificateDate = _useState40[1];
+
+  // 4단계: AI 추천주제
+  var _useState41 = useState(JSON.parse(JSON.stringify(DEFAULT_AI_TOPIC_RECOMMENDS))),
+    _useState42 = _slicedToArray(_useState41, 2),
+    aiTopics = _useState42[0],
+    setAiTopics = _useState42[1];
+  var totalSteps = 4;
+
+  // ---------- 모둠 편집 헬퍼 ----------
+  var addGroup = function addGroup() {
+    var nextId = groups.length > 0 ? Math.max.apply(Math, _toConsumableArray(groups.map(function (g) {
+      return g.id;
+    }))) + 1 : 1;
+    setGroups([].concat(_toConsumableArray(groups), [{
+      id: nextId,
+      members: ['모둠원1', '모둠원2'],
+      topic: topicOptions[0] || '음식'
+    }]));
+  };
+  var removeGroup = function removeGroup(id) {
+    if (groups.length <= 1) return;
+    setGroups(groups.filter(function (g) {
+      return g.id !== id;
+    }));
+  };
+  var updateGroupMembers = function updateGroupMembers(id, text) {
+    var arr = text.split(',').map(function (s) {
+      return s.trim();
+    }).filter(Boolean);
+    setGroups(groups.map(function (g) {
+      return g.id === id ? _objectSpread(_objectSpread({}, g), {}, {
+        members: arr.length ? arr : ['']
+      }) : g;
+    }));
+  };
+  var updateGroupTopic = function updateGroupTopic(id, topic) {
+    setGroups(groups.map(function (g) {
+      return g.id === id ? _objectSpread(_objectSpread({}, g), {}, {
+        topic: topic
+      }) : g;
+    }));
+  };
+
+  // ---------- 주제 옵션 편집 ----------
+  var addTopicOption = function addTopicOption() {
+    setTopicOptions([].concat(_toConsumableArray(topicOptions), ['새 주제']));
+  };
+  var updateTopicOption = function updateTopicOption(idx, val) {
+    var updated = _toConsumableArray(topicOptions);
+    var oldVal = updated[idx];
+    updated[idx] = val;
+    setTopicOptions(updated);
+    // aiTopics 키도 함께 갱신 (이름 변경 시 추적)
+    if (aiTopics[oldVal] && oldVal !== val) {
+      var newAi = _objectSpread({}, aiTopics);
+      newAi[val] = newAi[oldVal];
+      delete newAi[oldVal];
+      setAiTopics(newAi);
+    }
+  };
+  var removeTopicOption = function removeTopicOption(idx) {
+    if (topicOptions.length <= 1) return;
+    var removed = topicOptions[idx];
+    setTopicOptions(topicOptions.filter(function (_, i) {
+      return i !== idx;
+    }));
+    var newAi = _objectSpread({}, aiTopics);
+    delete newAi[removed];
+    setAiTopics(newAi);
+  };
+
+  // ---------- 스파이게임 옵션 편집 ----------
+  var updateSpyOptionList = function updateSpyOptionList(field, text) {
+    var arr = text.split(',').map(function (s) {
+      return s.trim();
+    }).filter(Boolean);
+    setSpyOptions(function (prev) {
+      return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, field, arr));
+    });
+  };
+
+  // ---------- AI 추천주제 편집 ----------
+  var ensureAiTopic = function ensureAiTopic(topicKey) {
+    if (!aiTopics[topicKey]) {
+      setAiTopics(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, topicKey, {
+          topic: topicKey + ' 문화 변동',
+          cases: ['']
+        }));
+      });
+    }
+  };
+  var updateAiCase = function updateAiCase(topicKey, idx, val) {
+    setAiTopics(function (prev) {
+      var cur = prev[topicKey] || {
+        topic: topicKey,
+        cases: []
+      };
+      var cases = _toConsumableArray(cur.cases);
+      cases[idx] = val;
+      return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, topicKey, _objectSpread(_objectSpread({}, cur), {}, {
+        cases: cases
+      })));
+    });
+  };
+  var addAiCase = function addAiCase(topicKey) {
+    setAiTopics(function (prev) {
+      var cur = prev[topicKey] || {
+        topic: topicKey,
+        cases: []
+      };
+      return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, topicKey, _objectSpread(_objectSpread({}, cur), {}, {
+        cases: [].concat(_toConsumableArray(cur.cases), [''])
+      })));
+    });
+  };
+  var removeAiCase = function removeAiCase(topicKey, idx) {
+    setAiTopics(function (prev) {
+      var cur = prev[topicKey] || {
+        topic: topicKey,
+        cases: []
+      };
+      return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, topicKey, _objectSpread(_objectSpread({}, cur), {}, {
+        cases: cur.cases.filter(function (_, i) {
+          return i !== idx;
+        })
+      })));
+    });
+  };
+  var updateAiTopicLabel = function updateAiTopicLabel(topicKey, val) {
+    setAiTopics(function (prev) {
+      return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, topicKey, _objectSpread(_objectSpread({}, prev[topicKey] || {
+        cases: ['']
+      }), {}, {
+        topic: val
+      })));
+    });
+  };
+  var validateStep1 = function validateStep1() {
+    if (!schoolName.trim() || !teacherName.trim() || !accessCode.trim() || !adminPassword.trim()) {
+      setError('학교명, 선생님 이름, 접속코드, 관리자 비밀번호를 모두 입력해 주세요.');
+      return false;
+    }
+    if (adminPassword.trim().length < 4) {
+      setError('관리자 비밀번호는 4자 이상으로 설정해 주세요.');
+      return false;
+    }
+    setError('');
+    return true;
+  };
+  var handleNext = function handleNext() {
+    if (step === 1 && !validateStep1()) return;
+    setError('');
+    setStep(Math.min(step + 1, totalSteps));
+  };
+  var handleBack = function handleBack() {
+    return setStep(Math.max(step - 1, 1));
+  };
+  var handleCreate = /*#__PURE__*/function () {
+    var _ref4 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee2() {
+      var classroomId, isAuthed, db, ref, existing, classroomDoc, _t2;
+      return _regenerator().w(function (_context2) {
+        while (1) switch (_context2.p = _context2.n) {
+          case 0:
+            setSaving(true);
+            setError('');
+            classroomId = buildClassroomId(schoolName, accessCode);
+            _context2.p = 1;
+            _context2.n = 2;
+            return waitForAuth();
+          case 2:
+            isAuthed = _context2.v;
+            if (isAuthed) {
+              _context2.n = 3;
+              break;
+            }
+            setError('서버 인증 연결이 지연되고 있습니다. 인터넷 연결을 확인하고 잠시 후 다시 시도해 주세요.');
+            setSaving(false);
+            return _context2.a(2);
+          case 3:
+            db = window.firebaseDb;
+            ref = window.fsDoc(db, 'classrooms', classroomId);
+            _context2.n = 4;
+            return window.fsGetDoc(ref);
+          case 4:
+            existing = _context2.v;
+            if (!existing.exists()) {
+              _context2.n = 5;
+              break;
+            }
+            setError('이미 같은 학교명+접속코드로 만들어진 수업방이 있습니다. 접속코드를 다르게 설정해 주세요.');
+            setSaving(false);
+            setStep(1);
+            return _context2.a(2);
+          case 5:
+            classroomDoc = {
+              schoolName: schoolName.trim(),
+              teacherName: teacherName.trim(),
+              accessCode: accessCode.trim(),
+              adminPassword: adminPassword.trim(),
+              unitTitle: unitTitle,
+              unitSubtitle: unitSubtitle,
+              createdAt: new Date().toISOString(),
+              groups: groups,
+              topicOptions: topicOptions,
+              spyGame: {
+                enabled: spyEnabled,
+                options: spyOptions,
+                correctAnswers: spyAnswers,
+                certificateDate: certificateDate,
+                teacherSignature: teacherSignature.trim() || "".concat(teacherName.trim(), " \uC120\uC0DD\uB2D8 \u270D\uFE0F")
+              },
+              aiTopicRecommends: aiTopics
+            };
+            _context2.n = 6;
+            return window.fsSetDoc(ref, classroomDoc);
+          case 6:
+            addLocalTeacherClassroom({
+              classroomId: classroomId,
+              schoolName: schoolName.trim(),
+              accessCode: accessCode.trim()
+            });
+            setLocalSession({
+              classroomId: classroomId,
+              schoolName: schoolName.trim(),
+              role: 'teacher'
+            });
+            onCreated(classroomId);
+            _context2.n = 8;
+            break;
+          case 7:
+            _context2.p = 7;
+            _t2 = _context2.v;
+            console.error(_t2);
+            setError('수업방 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+            setSaving(false);
+          case 8:
+            return _context2.a(2);
+        }
+      }, _callee2, null, [[1, 7]]);
+    }));
+    return function handleCreate() {
+      return _ref4.apply(this, arguments);
+    };
+  }();
+  var stepLabels = ['기본 정보', '모둠 구성', '스파이게임', 'AI 추천주제'];
+  return /*#__PURE__*/React.createElement("div", {
+    className: "min-h-screen bg-slate-50 py-8 px-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "max-w-3xl mx-auto"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between mb-6"
+  }, /*#__PURE__*/React.createElement("h1", {
+    className: "text-xl md:text-2xl font-extrabold text-slate-800 flex items-center gap-2"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-wand-magic-sparkles text-indigo-600"
+  }), " \uC0C8 \uC218\uC5C5\uBC29 \uB9CC\uB4E4\uAE30"), /*#__PURE__*/React.createElement("button", {
+    onClick: onCancel,
+    className: "text-xs font-bold text-slate-400 hover:text-slate-600"
+  }, "\uCDE8\uC18C\uD558\uACE0 \uB098\uAC00\uAE30")), /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2 mb-8"
+  }, stepLabels.map(function (label, idx) {
+    return /*#__PURE__*/React.createElement(React.Fragment, {
+      key: idx
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center gap-2 ".concat(idx + 1 === step ? '' : 'opacity-50')
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold ".concat(idx + 1 < step ? 'bg-emerald-500 text-white' : idx + 1 === step ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-500')
+    }, idx + 1 < step ? /*#__PURE__*/React.createElement("i", {
+      className: "fa-solid fa-check"
+    }) : idx + 1), /*#__PURE__*/React.createElement("span", {
+      className: "text-xs font-bold text-slate-600 hidden sm:inline"
+    }, label)), idx < stepLabels.length - 1 && /*#__PURE__*/React.createElement("div", {
+      className: "flex-1 h-0.5 bg-slate-200"
+    }));
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "bg-white rounded-3xl border border-slate-200 shadow-sm p-6 md:p-8 space-y-6"
+  }, step === 1 && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-4 animate-fadeIn"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "font-extrabold text-slate-800 text-sm border-l-4 border-indigo-600 pl-2"
+  }, "1. \uAE30\uBCF8 \uC815\uBCF4"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 sm:grid-cols-2 gap-4"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uD559\uAD50\uBA85 *"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: schoolName,
+    onChange: function onChange(e) {
+      return setSchoolName(e.target.value);
+    },
+    placeholder: "\uC608: \uD55C\uBE5B\uACE0\uB4F1\uD559\uAD50",
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uC120\uC0DD\uB2D8 \uC774\uB984 *"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: teacherName,
+    onChange: function onChange(e) {
+      return setTeacherName(e.target.value);
+    },
+    placeholder: "\uC608: \uAE40OO",
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uD559\uC0DD\uC6A9 \uC811\uC18D\uCF54\uB4DC *"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: accessCode,
+    onChange: function onChange(e) {
+      return setAccessCode(e.target.value);
+    },
+    placeholder: "\uC608: 0519 (\uD559\uC0DD\uB4E4\uC5D0\uAC8C \uD559\uAD50\uBA85\uACFC \uD568\uAED8 \uACF5\uC720)",
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uAD00\uB9AC\uC790(\uAD50\uC0AC\uC6A9) \uBE44\uBC00\uBC88\uD638 *"), /*#__PURE__*/React.createElement("input", {
+    type: "password",
+    value: adminPassword,
+    onChange: function onChange(e) {
+      return setAdminPassword(e.target.value);
+    },
+    placeholder: "4\uC790 \uC774\uC0C1, \uD559\uC0DD\uB4E4\uC5D0\uAC8C \uACF5\uC720\uD558\uC9C0 \uB9C8\uC138\uC694",
+    className: "w-full bg-amber-50/70 border-2 border-amber-200 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400"
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 gap-4"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uB2E8\uC6D0 \uC81C\uBAA9 (\uD5E4\uB354\uC5D0 \uD45C\uC2DC)"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: unitTitle,
+    onChange: function onChange(e) {
+      return setUnitTitle(e.target.value);
+    },
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uCC28\uC2DC \uBD80\uC81C\uBAA9"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: unitSubtitle,
+    onChange: function onChange(e) {
+      return setUnitSubtitle(e.target.value);
+    },
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+  }))), /*#__PURE__*/React.createElement("p", {
+    className: "text-[11px] text-slate-400 leading-relaxed bg-slate-50 rounded-xl p-3"
+  }, "\uD83D\uDCA1 \uD559\uC0DD\uB4E4\uC740 \"\uD559\uAD50\uBA85 + \uC811\uC18D\uCF54\uB4DC\"\uB85C \uC785\uC7A5\uD569\uB2C8\uB2E4. \uAC19\uC740 \uD559\uAD50\uC5D0 \uC5EC\uB7EC \uC120\uC0DD\uB2D8\uC774 \uACC4\uC2E0\uB2E4\uBA74, \uC11C\uB85C \uB2E4\uB978 \uC811\uC18D\uCF54\uB4DC\uB97C \uC0AC\uC6A9\uD574 \uC8FC\uC138\uC694 (\uC608: 1\uBC18_0519, 2\uBC18_0519 \uB4F1 \uD559\uAD50\uBA85\uC5D0 \uD559\uAE09\uC744 \uD3EC\uD568\uC2DC\uCF1C\uB3C4 \uC88B\uC544\uC694).")), step === 2 && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-5 animate-fadeIn"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "font-extrabold text-slate-800 text-sm border-l-4 border-indigo-600 pl-2"
+  }, "2. \uBAA8\uB460 \uAD6C\uC131"), /*#__PURE__*/React.createElement("button", {
+    onClick: addGroup,
+    className: "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs py-1.5 px-3 rounded-lg flex items-center gap-1"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-plus"
+  }), " \uBAA8\uB460 \uCD94\uAC00")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uD0D0\uAD6C \uC18C\uC8FC\uC81C \uC120\uD0DD\uC9C0 (\uC27C\uD45C\uB85C \uAD6C\uBD84)"), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2"
+  }, topicOptions.map(function (opt, idx) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: idx,
+      className: "flex gap-2"
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "text",
+      value: opt,
+      onChange: function onChange(e) {
+        return updateTopicOption(idx, e.target.value);
+      },
+      className: "flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+    }), /*#__PURE__*/React.createElement("button", {
+      onClick: function onClick() {
+        return removeTopicOption(idx);
+      },
+      className: "text-slate-400 hover:text-rose-600 px-2"
+    }, /*#__PURE__*/React.createElement("i", {
+      className: "fa-solid fa-trash-can"
+    })));
+  }), /*#__PURE__*/React.createElement("button", {
+    onClick: addTopicOption,
+    className: "text-xs font-bold text-indigo-600 hover:underline"
+  }, "+ \uC8FC\uC81C \uCD94\uAC00"))), /*#__PURE__*/React.createElement("div", {
+    className: "h-px bg-slate-100"
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-3"
+  }, groups.map(function (g) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: g.id,
+      className: "bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center justify-between"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "bg-indigo-100 text-indigo-800 text-xs font-extrabold px-2.5 py-1 rounded"
+    }, g.id, "\uBAA8\uB460"), /*#__PURE__*/React.createElement("button", {
+      onClick: function onClick() {
+        return removeGroup(g.id);
+      },
+      className: "text-slate-400 hover:text-rose-600 text-xs"
+    }, /*#__PURE__*/React.createElement("i", {
+      className: "fa-solid fa-trash-can"
+    }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+      className: "block text-[10px] font-bold text-slate-500 mb-1"
+    }, "\uBAA8\uB460\uC6D0 (\uC27C\uD45C\uB85C \uAD6C\uBD84)"), /*#__PURE__*/React.createElement("input", {
+      type: "text",
+      defaultValue: g.members.join(', '),
+      onBlur: function onBlur(e) {
+        return updateGroupMembers(g.id, e.target.value);
+      },
+      placeholder: "\uC608: \uAE40\uBBFC\uC131, \uC1A1\uC8FC\uD658, \uC774\uC11C\uD6C4",
+      className: "w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
+    })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+      className: "block text-[10px] font-bold text-slate-500 mb-1"
+    }, "\uB2F4\uB2F9 \uC8FC\uC81C"), /*#__PURE__*/React.createElement("select", {
+      value: g.topic,
+      onChange: function onChange(e) {
+        return updateGroupTopic(g.id, e.target.value);
+      },
+      className: "w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+    }, topicOptions.map(function (opt) {
+      return /*#__PURE__*/React.createElement("option", {
+        key: opt,
+        value: opt
+      }, opt);
+    }))));
+  }))), step === 3 && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-5 animate-fadeIn"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "font-extrabold text-slate-800 text-sm border-l-4 border-indigo-600 pl-2"
+  }, "3. \uBB38\uD654 \uC2A4\uD30C\uC774 \uAC8C\uC784 \uC124\uC815"), /*#__PURE__*/React.createElement("label", {
+    className: "flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: spyEnabled,
+    onChange: function onChange(e) {
+      return setSpyEnabled(e.target.checked);
+    },
+    className: "rounded text-indigo-600"
+  }), "\uAC8C\uC784 \uC0AC\uC6A9")), spyEnabled && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", {
+    className: "text-[11px] text-slate-400 bg-slate-50 rounded-xl p-3 leading-relaxed"
+  }, "\uD83D\uDCA1 \uAC01 \uB2E8\uACC4\uBCC4\uB85C \uD559\uC0DD\uC5D0\uAC8C \uBCF4\uC5EC\uC904 \uC120\uD0DD\uC9C0\uB97C \uC27C\uD45C\uB85C \uC785\uB825\uD558\uACE0, \uADF8\uC911 \uC815\uB2F5\uC744 \uACE8\uB77C\uC8FC\uC138\uC694. PPT\uC5D0\uC11C \uBCF4\uC5EC\uC904 \uB2E8\uC11C\uC640 \uBC18\uB4DC\uC2DC \uC77C\uCE58\uD574\uC57C \uD569\uB2C8\uB2E4."), [{
+    key: 'region',
+    label: '1단계: 접선 지역'
+  }, {
+    key: 'place',
+    label: '2단계: 접선 장소'
+  }, {
+    key: 'item',
+    label: '3단계: 가져갈 암호 물건'
+  }, {
+    key: 'contact',
+    label: '4단계: 비밀 접선 인물'
+  }].map(function (_ref5) {
+    var key = _ref5.key,
+      label = _ref5.label;
+    return /*#__PURE__*/React.createElement("div", {
+      key: key,
+      className: "bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2"
+    }, /*#__PURE__*/React.createElement("label", {
+      className: "block text-xs font-bold text-slate-700"
+    }, label), /*#__PURE__*/React.createElement("input", {
+      type: "text",
+      defaultValue: spyOptions[key].join(', '),
+      onBlur: function onBlur(e) {
+        return updateSpyOptionList(key, e.target.value);
+      },
+      placeholder: "\uC120\uD0DD\uC9C0\uB97C \uC27C\uD45C\uB85C \uAD6C\uBD84\uD574 \uC785\uB825 (\uC608: A\uC9C0\uC5ED, B\uC9C0\uC5ED, C\uC9C0\uC5ED)",
+      className: "w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
+    }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+      className: "block text-[10px] font-bold text-slate-500 mb-1"
+    }, "\uC815\uB2F5 \uC120\uD0DD"), /*#__PURE__*/React.createElement("select", {
+      value: spyAnswers[key],
+      onChange: function onChange(e) {
+        return setSpyAnswers(function (prev) {
+          return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, key, e.target.value));
+        });
+      },
+      className: "w-full bg-amber-50/70 border-2 border-amber-200 rounded-lg px-3 py-2 text-xs font-bold text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
+    }, spyOptions[key].map(function (opt) {
+      return /*#__PURE__*/React.createElement("option", {
+        key: opt,
+        value: opt
+      }, opt);
+    }))));
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 sm:grid-cols-2 gap-4"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uC778\uC99D\uC11C \uBC1C\uAE09\uC77C"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: certificateDate,
+    onChange: function onChange(e) {
+      return setCertificateDate(e.target.value);
+    },
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uC778\uC99D\uC11C \uC11C\uBA85 \uBB38\uAD6C"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: teacherSignature,
+    onChange: function onChange(e) {
+      return setTeacherSignature(e.target.value);
+    },
+    placeholder: "\uC608: ".concat(teacherName || '담당', " \uC120\uC0DD\uB2D8 \u270D\uFE0F"),
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+  }))))), step === 4 && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-5 animate-fadeIn"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "font-extrabold text-slate-800 text-sm border-l-4 border-indigo-600 pl-2"
+  }, "4. AI \uC790\uB8CC\uC870\uC0AC\uC2E4 \uCD94\uCC9C \uC8FC\uC81C"), /*#__PURE__*/React.createElement("p", {
+    className: "text-[11px] text-slate-400 bg-slate-50 rounded-xl p-3 leading-relaxed"
+  }, "\uD83D\uDCA1 \uBAA8\uB460\uC774 \uC790\uB8CC\uC870\uC0AC\uB97C \uC2DC\uC791\uD560 \uB54C \uCC38\uACE0\uD560 \uB9CC\uD55C \uAD6C\uCCB4\uC801 \uC0AC\uB840\uB4E4\uC744 \uC8FC\uC81C\uBCC4\uB85C \uC548\uB0B4\uD569\uB2C8\uB2E4. \uAE30\uBCF8\uAC12\uC744 \uADF8\uB300\uB85C \uC368\uB3C4 \uC88B\uACE0, \uC6B0\uB9AC \uD559\uAE09 \uC0C1\uD669\uC5D0 \uB9DE\uAC8C \uC218\uC815\uD574\uB3C4 \uB429\uB2C8\uB2E4."), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-4 max-h-[480px] overflow-y-auto pr-1"
+  }, topicOptions.map(function (topicKey) {
+    ensureAiTopic(topicKey);
+    var data = aiTopics[topicKey] || {
+      topic: topicKey,
+      cases: ['']
+    };
+    return /*#__PURE__*/React.createElement("div", {
+      key: topicKey,
+      className: "bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center justify-between"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "bg-indigo-100 text-indigo-800 text-[11px] font-extrabold px-2.5 py-1 rounded"
+    }, "\uD83D\uDCCC ", topicKey)), /*#__PURE__*/React.createElement("input", {
+      type: "text",
+      value: data.topic,
+      onChange: function onChange(e) {
+        return updateAiTopicLabel(topicKey, e.target.value);
+      },
+      placeholder: "\uC8FC\uC81C \uC124\uBA85 (\uC608: \uC74C\uC2DD \uBB38\uD654 \uBCC0\uB3D9)",
+      className: "w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+    }), /*#__PURE__*/React.createElement("div", {
+      className: "space-y-1.5"
+    }, data.cases.map(function (cs, idx) {
+      return /*#__PURE__*/React.createElement("div", {
+        key: idx,
+        className: "flex gap-2"
+      }, /*#__PURE__*/React.createElement("input", {
+        type: "text",
+        value: cs,
+        onChange: function onChange(e) {
+          return updateAiCase(topicKey, idx, e.target.value);
+        },
+        placeholder: "\uAD6C\uCCB4\uC801 \uC0AC\uB840 \uC785\uB825",
+        className: "flex-1 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      }), /*#__PURE__*/React.createElement("button", {
+        onClick: function onClick() {
+          return removeAiCase(topicKey, idx);
+        },
+        className: "text-slate-400 hover:text-rose-600 px-1.5"
+      }, /*#__PURE__*/React.createElement("i", {
+        className: "fa-solid fa-xmark"
+      })));
+    })), /*#__PURE__*/React.createElement("button", {
+      onClick: function onClick() {
+        return addAiCase(topicKey);
+      },
+      className: "text-[11px] font-bold text-indigo-600 hover:underline"
+    }, "+ \uC0AC\uB840 \uCD94\uAC00"));
+  }))), error && /*#__PURE__*/React.createElement("div", {
+    className: "bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-3 text-xs font-medium"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-circle-exclamation mr-1.5"
+  }), error), /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between pt-2 border-t border-slate-100"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: handleBack,
+    disabled: step === 1,
+    className: "text-xs font-bold text-slate-500 hover:text-slate-700 disabled:opacity-0 px-4 py-2"
+  }, "\u2190 \uC774\uC804 \uB2E8\uACC4"), step < totalSteps ? /*#__PURE__*/React.createElement("button", {
+    onClick: handleNext,
+    className: "bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-xl text-xs transition"
+  }, "\uB2E4\uC74C \uB2E8\uACC4 \u2192") : /*#__PURE__*/React.createElement("button", {
+    onClick: handleCreate,
+    disabled: saving,
+    className: "bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold px-6 py-2.5 rounded-xl text-xs transition flex items-center gap-2"
+  }, saving ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-spinner fa-spin"
+  }), " \uC0DD\uC131 \uC911...") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-check"
+  }), " \uC218\uC5C5\uBC29 \uB9CC\uB4E4\uAE30 \uC644\uB8CC"))))));
+}
+// ============================================================
+// 메인 학생/교사 포털 (특정 classroom 안으로 입장한 뒤)
+// ============================================================
+function ClassroomApp(_ref6) {
+  var _currentWorksheet$fac, _currentWorksheet$fac2;
+  var classroomId = _ref6.classroomId,
+    onExit = _ref6.onExit;
+  var _useState43 = useState(null),
+    _useState44 = _slicedToArray(_useState43, 2),
+    classroom = _useState44[0],
+    setClassroom = _useState44[1];
+  var _useState45 = useState(false),
+    _useState46 = _slicedToArray(_useState45, 2),
+    classroomNotFound = _useState46[0],
+    setClassroomNotFound = _useState46[1];
+  var _useState47 = useState(null),
+    _useState48 = _slicedToArray(_useState47, 2),
+    user = _useState48[0],
+    setUser = _useState48[1];
+  var _useState49 = useState('home'),
+    _useState50 = _slicedToArray(_useState49, 2),
+    activeTab = _useState50[0],
+    setActiveTab = _useState50[1];
+  var _useState51 = useState(1),
+    _useState52 = _slicedToArray(_useState51, 2),
+    selectedGroup = _useState52[0],
+    setSelectedGroup = _useState52[1];
+  var _useState53 = useState(null),
+    _useState54 = _slicedToArray(_useState53, 2),
+    message = _useState54[0],
+    setMessage = _useState54[1];
+  var _useState55 = useState(true),
+    _useState56 = _slicedToArray(_useState55, 2),
+    loading = _useState56[0],
+    setLoading = _useState56[1];
+  var _useState57 = useState([]),
+    _useState58 = _slicedToArray(_useState57, 2),
+    allSubmissions = _useState58[0],
+    setAllSubmissions = _useState58[1];
+  var _useState59 = useState(''),
+    _useState60 = _slicedToArray(_useState59, 2),
+    spyName = _useState60[0],
+    setSpyName = _useState60[1];
+  var _useState61 = useState('1'),
+    _useState62 = _slicedToArray(_useState61, 2),
+    spyGroup = _useState62[0],
+    setSpyGroup = _useState62[1];
+  var _useState63 = useState({}),
+    _useState64 = _slicedToArray(_useState63, 2),
+    spyAnswers = _useState64[0],
+    setSpyAnswers = _useState64[1];
+  var _useState65 = useState(null),
+    _useState66 = _slicedToArray(_useState65, 2),
+    spyResult = _useState66[0],
+    setSpyResult = _useState66[1];
+  var _useState67 = useState(0),
+    _useState68 = _slicedToArray(_useState67, 2),
+    wrongCount = _useState68[0],
+    setWrongCount = _useState68[1];
+  var _useState69 = useState(''),
+    _useState70 = _slicedToArray(_useState69, 2),
+    adminPassword = _useState70[0],
+    setAdminPassword = _useState70[1];
+  var _useState71 = useState(false),
+    _useState72 = _slicedToArray(_useState71, 2),
+    isAdminLoggedIn = _useState72[0],
+    setIsAdminLoggedIn = _useState72[1];
+  var _useState73 = useState(false),
+    _useState74 = _slicedToArray(_useState73, 2),
+    showAdminModal = _useState74[0],
+    setShowAdminModal = _useState74[1];
+  var _useState75 = useState('monitor'),
+    _useState76 = _slicedToArray(_useState75, 2),
+    adminView = _useState76[0],
+    setAdminView = _useState76[1]; // monitor | settings
+
+  var _useState77 = useState(_objectSpread({}, BLANK_WORKSHEET)),
+    _useState78 = _slicedToArray(_useState77, 2),
+    currentWorksheet = _useState78[0],
+    setCurrentWorksheet = _useState78[1];
+  var showNotification = function showNotification(text) {
+    var type = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : "success";
+    setMessage({
+      text: text,
+      type: type
+    });
+    setTimeout(function () {
+      return setMessage(null);
+    }, 3500);
+  };
+
+  // 1. Firebase 인증
+  useEffect(function () {
+    var checkFirebase = setInterval(function () {
+      if (window.firebaseAuth && window.firebaseDb) {
+        clearInterval(checkFirebase);
+        initAuth();
+      }
+    }, 100);
+    var initAuth = /*#__PURE__*/function () {
+      var _ref7 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee3() {
+        var auth, _t3;
+        return _regenerator().w(function (_context3) {
+          while (1) switch (_context3.p = _context3.n) {
+            case 0:
+              _context3.p = 0;
+              auth = window.firebaseAuth;
+              _context3.n = 1;
+              return window.firebaseSignInAnonymously(auth);
+            case 1:
+              _context3.n = 3;
+              break;
+            case 2:
+              _context3.p = 2;
+              _t3 = _context3.v;
+              console.error("Auth init warning:", _t3);
+              showNotification("데이터베이스 연결 지연으로 인해 가상 체험 모드로 실행됩니다.", "error");
+            case 3:
+              return _context3.a(2);
+          }
+        }, _callee3, null, [[0, 2]]);
+      }));
+      return function initAuth() {
+        return _ref7.apply(this, arguments);
+      };
+    }();
+    var unsubscribe = window.firebaseOnAuthStateChanged ? window.firebaseOnAuthStateChanged(window.firebaseAuth, function (usr) {
+      if (usr) setUser(usr);
+    }) : null;
+    return function () {
+      clearInterval(checkFirebase);
+      if (unsubscribe) unsubscribe();
+    };
+  }, []);
+
+  // 2. 교실(classroom) 설정 실시간 리스너
+  useEffect(function () {
+    if (!user || !window.firebaseDb || !classroomId) return;
+    var db = window.firebaseDb;
+    var ref = window.fsDoc(db, 'classrooms', classroomId);
+    var unsubscribe = window.fsOnSnapshot(ref, function (snapshot) {
+      if (snapshot.exists()) {
+        var data = snapshot.data();
+        setClassroom(data);
+        setClassroomNotFound(false);
+        if (!spyAnswers.region) {
+          var opts = data.spyGame && data.spyGame.options || DEFAULT_SPY_OPTIONS;
+          setSpyAnswers({
+            region: opts.region[0],
+            place: opts.place[0],
+            item: opts.item[0],
+            contact: opts.contact[0]
+          });
+        }
+      } else {
+        setClassroomNotFound(true);
+      }
+      setLoading(false);
+    }, function (err) {
+      console.error("Classroom subscription error:", err);
+      setLoading(false);
+    });
+    return function () {
+      return unsubscribe();
+    };
+  }, [user, classroomId]);
+
+  // 3. 선택된 모둠의 활동 데이터 동기화
+  useEffect(function () {
+    if (!user || !window.firebaseDb || !classroom || !classroomId) return;
+    var db = window.firebaseDb;
+    var wsDocRef = window.fsDoc(db, 'classrooms', classroomId, 'worksheets', "group_".concat(selectedGroup));
+    var unsubscribe = window.fsOnSnapshot(wsDocRef, function (snapshot) {
+      var currentGroupMeta = (classroom.groups || []).find(function (g) {
+        return g.id === selectedGroup;
+      });
+      if (snapshot.exists()) {
+        var data = snapshot.data();
+        setCurrentWorksheet(_objectSpread(_objectSpread(_objectSpread({}, BLANK_WORKSHEET), data), {}, {
+          groupMembers: data.groupMembers || (currentGroupMeta ? currentGroupMeta.members.join(', ') : ''),
+          groupTopic: data.groupTopic || (currentGroupMeta ? currentGroupMeta.topic : '')
+        }));
+      } else {
+        var defaultDoc = _objectSpread(_objectSpread({}, BLANK_WORKSHEET), {}, {
+          groupMembers: currentGroupMeta ? currentGroupMeta.members.join(', ') : '',
+          groupTopic: currentGroupMeta ? currentGroupMeta.topic : classroom.topicOptions ? classroom.topicOptions[0] : '음식'
+        });
+        window.fsSetDoc(wsDocRef, defaultDoc).catch(function (e) {
+          return console.error("Error setting default ws doc", e);
+        });
+        setCurrentWorksheet(defaultDoc);
+      }
+    }, function (error) {
+      console.error("Worksheet subscription error:", error);
+    });
+    return function () {
+      return unsubscribe();
+    };
+  }, [user, selectedGroup, classroom, classroomId]);
+
+  // 4. 스파이 게임 제출 목록 실시간 연동
+  useEffect(function () {
+    if (!user || !window.firebaseDb || !classroomId) return;
+    var db = window.firebaseDb;
+    var spyCollection = window.fsCollection(db, 'classrooms', classroomId, 'spy_submissions');
+    var unsubscribe = window.fsOnSnapshot(spyCollection, function (snapshot) {
+      var submissions = [];
+      snapshot.forEach(function (doc) {
+        return submissions.push(_objectSpread({
+          id: doc.id
+        }, doc.data()));
+      });
+      setAllSubmissions(submissions);
+    }, function (error) {
+      return console.error("Submissions subscription error:", error);
+    });
+    return function () {
+      return unsubscribe();
+    };
+  }, [user, classroomId]);
+  var saveWorksheetField = /*#__PURE__*/function () {
+    var _ref8 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee4(updatedFields) {
+      var db, wsDocRef, _t4;
+      return _regenerator().w(function (_context4) {
+        while (1) switch (_context4.p = _context4.n) {
+          case 0:
+            if (!(!user || !window.firebaseDb || !classroomId)) {
+              _context4.n = 1;
+              break;
+            }
+            return _context4.a(2);
+          case 1:
+            _context4.p = 1;
+            db = window.firebaseDb;
+            wsDocRef = window.fsDoc(db, 'classrooms', classroomId, 'worksheets', "group_".concat(selectedGroup));
+            _context4.n = 2;
+            return window.fsUpdateDoc(wsDocRef, updatedFields);
+          case 2:
+            _context4.n = 4;
+            break;
+          case 3:
+            _context4.p = 3;
+            _t4 = _context4.v;
+            console.error("Auto-save failed:", _t4);
+          case 4:
+            return _context4.a(2);
+        }
+      }, _callee4, null, [[1, 3]]);
+    }));
+    return function saveWorksheetField(_x2) {
+      return _ref8.apply(this, arguments);
+    };
+  }();
+  var handleImageUpload = function handleImageUpload(e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 800000) {
+      showNotification("사진 용량이 너무 큽니다. 800KB 이하의 이미지를 등록해 주세요.", "error");
+      return;
+    }
+    var reader = new FileReader();
+    reader.onloadend = function () {
+      var base64Data = reader.result;
+      setCurrentWorksheet(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, {
+          cultureImageBase64: base64Data
+        });
+      });
+      saveWorksheetField({
+        cultureImageBase64: base64Data
+      });
+      showNotification("수업 자료 이미지가 성공적으로 업로드되었습니다!");
+    };
+    reader.readAsDataURL(file);
+  };
+  var handleRemoveImage = function handleRemoveImage() {
+    setCurrentWorksheet(function (prev) {
+      return _objectSpread(_objectSpread({}, prev), {}, {
+        cultureImageBase64: ''
+      });
+    });
+    saveWorksheetField({
+      cultureImageBase64: ''
+    });
+    showNotification("첨부된 사진을 성공적으로 삭제했습니다.");
+  };
+  var handleSpySubmit = /*#__PURE__*/function () {
+    var _ref9 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5(e) {
+      var correct, wrong, isSuccess, db, spyDocRef, _t5;
+      return _regenerator().w(function (_context5) {
+        while (1) switch (_context5.p = _context5.n) {
+          case 0:
+            e.preventDefault();
+            if (spyName.trim()) {
+              _context5.n = 1;
+              break;
+            }
+            showNotification("요원의 이름을 정확히 입력해 주세요!", "error");
+            return _context5.a(2);
+          case 1:
+            correct = classroom.spyGame && classroom.spyGame.correctAnswers || DEFAULT_SPY_ANSWERS;
+            wrong = 0;
+            if (spyAnswers.region !== correct.region) wrong++;
+            if (spyAnswers.place !== correct.place) wrong++;
+            if (spyAnswers.item !== correct.item) wrong++;
+            if (spyAnswers.contact !== correct.contact) wrong++;
+            setWrongCount(wrong);
+            isSuccess = wrong === 0;
+            setSpyResult(isSuccess ? 'success' : 'fail');
+            if (!(user && window.firebaseDb && classroomId)) {
+              _context5.n = 5;
+              break;
+            }
+            _context5.p = 2;
+            db = window.firebaseDb;
+            spyDocRef = window.fsDoc(db, 'classrooms', classroomId, 'spy_submissions', "".concat(user.uid, "_spy"));
+            _context5.n = 3;
+            return window.fsSetDoc(spyDocRef, {
+              name: spyName,
+              group: spyGroup,
+              wrongCount: wrong,
+              isCleared: isSuccess,
+              submittedAt: new Date().toISOString()
+            });
+          case 3:
+            showNotification(isSuccess ? "🎉 암호 완전 해독! 특수 기밀 요원으로 격상되었습니다!" : "\u26A0\uFE0F \uD574\uB3C5 \uC624\uB958! \uD2C0\uB9B0 \uB2E8\uC11C\uAC00 ".concat(wrong, "\uAC1C \uC874\uC7AC\uD569\uB2C8\uB2E4."));
+            _context5.n = 5;
+            break;
+          case 4:
+            _context5.p = 4;
+            _t5 = _context5.v;
+            console.error("Spy log sync failed:", _t5);
+          case 5:
+            return _context5.a(2);
+        }
+      }, _callee5, null, [[2, 4]]);
+    }));
+    return function handleSpySubmit(_x3) {
+      return _ref9.apply(this, arguments);
+    };
+  }();
+  var addReflectionRow = function addReflectionRow() {
+    var updated = [].concat(_toConsumableArray(currentWorksheet.reflections), [{
+      name: '',
+      text: ''
+    }]);
+    setCurrentWorksheet(function (prev) {
+      return _objectSpread(_objectSpread({}, prev), {}, {
+        reflections: updated
+      });
+    });
+    saveWorksheetField({
+      reflections: updated
+    });
+  };
+  var removeReflectionRow = function removeReflectionRow(index) {
+    var updated = currentWorksheet.reflections.filter(function (_, i) {
+      return i !== index;
+    });
+    setCurrentWorksheet(function (prev) {
+      return _objectSpread(_objectSpread({}, prev), {}, {
+        reflections: updated
+      });
+    });
+    saveWorksheetField({
+      reflections: updated
+    });
+  };
+  var handleReflectionChange = function handleReflectionChange(index, field, value) {
+    var updated = currentWorksheet.reflections.map(function (ref, i) {
+      return i === index ? _objectSpread(_objectSpread({}, ref), {}, _defineProperty({}, field, value)) : ref;
+    });
+    setCurrentWorksheet(function (prev) {
+      return _objectSpread(_objectSpread({}, prev), {}, {
+        reflections: updated
+      });
+    });
+    saveWorksheetField({
+      reflections: updated
+    });
+  };
+  var handleAdminLogin = function handleAdminLogin(e) {
+    e.preventDefault();
+    if (classroom && adminPassword === classroom.adminPassword) {
+      setIsAdminLoggedIn(true);
+      showNotification("교사용 관리자 제어 권한을 획득하였습니다.");
+    } else {
+      showNotification("비밀번호가 일치하지 않습니다.", "error");
+    }
+  };
+  var handleAdminDeleteSpy = /*#__PURE__*/function () {
+    var _ref0 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee6(subId) {
+      var db, docRef, _t6;
+      return _regenerator().w(function (_context6) {
+        while (1) switch (_context6.p = _context6.n) {
+          case 0:
+            if (!(!user || !isAdminLoggedIn || !window.firebaseDb)) {
+              _context6.n = 1;
+              break;
+            }
+            return _context6.a(2);
+          case 1:
+            _context6.p = 1;
+            db = window.firebaseDb;
+            docRef = window.fsDoc(db, 'classrooms', classroomId, 'spy_submissions', subId);
+            _context6.n = 2;
+            return window.fsDeleteDoc(docRef);
+          case 2:
+            showNotification("선택한 대원의 스파이 훈련 로그를 삭제했습니다.");
+            _context6.n = 4;
+            break;
+          case 3:
+            _context6.p = 3;
+            _t6 = _context6.v;
+            console.error(_t6);
+          case 4:
+            return _context6.a(2);
+        }
+      }, _callee6, null, [[1, 3]]);
+    }));
+    return function handleAdminDeleteSpy(_x4) {
+      return _ref0.apply(this, arguments);
+    };
+  }();
+  var handleAdminClearAllSpies = /*#__PURE__*/function () {
+    var _ref1 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7() {
+      var db, spyCol, snapshot, batch, _t7;
+      return _regenerator().w(function (_context7) {
+        while (1) switch (_context7.p = _context7.n) {
+          case 0:
+            if (!(!user || !isAdminLoggedIn || !window.firebaseDb)) {
+              _context7.n = 1;
+              break;
+            }
+            return _context7.a(2);
+          case 1:
+            if (window.confirm("모든 학생들이 등록한 실시간 스파이 게임 완료 데이터를 복구 불가능하게 삭제하시겠습니까?")) {
+              _context7.n = 2;
+              break;
+            }
+            return _context7.a(2);
+          case 2:
+            _context7.p = 2;
+            db = window.firebaseDb;
+            spyCol = window.fsCollection(db, 'classrooms', classroomId, 'spy_submissions');
+            _context7.n = 3;
+            return window.fsGetDocs(spyCol);
+          case 3:
+            snapshot = _context7.v;
+            batch = window.fsWriteBatch(db);
+            snapshot.forEach(function (doc) {
+              return batch.delete(doc.ref);
+            });
+            _context7.n = 4;
+            return batch.commit();
+          case 4:
+            showNotification("학급 전체의 스파이 해독 로그가 깨끗하게 초기화되었습니다.");
+            _context7.n = 6;
+            break;
+          case 5:
+            _context7.p = 5;
+            _t7 = _context7.v;
+            console.error(_t7);
+          case 6:
+            return _context7.a(2);
+        }
+      }, _callee7, null, [[2, 5]]);
+    }));
+    return function handleAdminClearAllSpies() {
+      return _ref1.apply(this, arguments);
+    };
+  }();
+  var handleAdminClearWorksheet = /*#__PURE__*/function () {
+    var _ref10 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee8() {
+      var db, wsDocRef, _currentGroupMeta, emptyDoc, _t8;
+      return _regenerator().w(function (_context8) {
+        while (1) switch (_context8.p = _context8.n) {
+          case 0:
+            if (!(!user || !isAdminLoggedIn || !window.firebaseDb)) {
+              _context8.n = 1;
+              break;
+            }
+            return _context8.a(2);
+          case 1:
+            if (window.confirm("".concat(selectedGroup, "\uBAA8\uB460\uC758 \uB370\uC774\uD130\uB97C \uC804\uCCB4 \uD3EC\uB9F7\uD558\uC2DC\uACA0\uC2B5\uB2C8\uAE4C?"))) {
+              _context8.n = 2;
+              break;
+            }
+            return _context8.a(2);
+          case 2:
+            _context8.p = 2;
+            db = window.firebaseDb;
+            wsDocRef = window.fsDoc(db, 'classrooms', classroomId, 'worksheets', "group_".concat(selectedGroup));
+            _currentGroupMeta = (classroom.groups || []).find(function (g) {
+              return g.id === selectedGroup;
+            });
+            emptyDoc = _objectSpread(_objectSpread({}, BLANK_WORKSHEET), {}, {
+              groupMembers: _currentGroupMeta ? _currentGroupMeta.members.join(', ') : '',
+              groupTopic: _currentGroupMeta ? _currentGroupMeta.topic : '음식'
+            });
+            _context8.n = 3;
+            return window.fsSetDoc(wsDocRef, emptyDoc);
+          case 3:
+            showNotification("".concat(selectedGroup, "\uBAA8\uB460\uC758 \uBCF4\uACE0\uC11C \uC591\uC2DD\uC774 \uAE68\uB057\uD558\uAC8C \uC6D0\uACA9 \uB9AC\uC14B\uB418\uC5C8\uC2B5\uB2C8\uB2E4."));
+            _context8.n = 5;
+            break;
+          case 4:
+            _context8.p = 4;
+            _t8 = _context8.v;
+            console.error(_t8);
+          case 5:
+            return _context8.a(2);
+        }
+      }, _callee8, null, [[2, 4]]);
+    }));
+    return function handleAdminClearWorksheet() {
+      return _ref10.apply(this, arguments);
+    };
+  }();
+  var handleAdminUpdateGroupMeta = /*#__PURE__*/function () {
+    var _ref11 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee9(groupId, newTopic) {
+      var db, updatedGroups, ref, wsDocRef, _t9;
+      return _regenerator().w(function (_context9) {
+        while (1) switch (_context9.p = _context9.n) {
+          case 0:
+            if (!(!user || !isAdminLoggedIn || !window.firebaseDb)) {
+              _context9.n = 1;
+              break;
+            }
+            return _context9.a(2);
+          case 1:
+            _context9.p = 1;
+            db = window.firebaseDb;
+            updatedGroups = (classroom.groups || []).map(function (g) {
+              return g.id === groupId ? _objectSpread(_objectSpread({}, g), {}, {
+                topic: newTopic
+              }) : g;
+            });
+            ref = window.fsDoc(db, 'classrooms', classroomId);
+            _context9.n = 2;
+            return window.fsUpdateDoc(ref, {
+              groups: updatedGroups
+            });
+          case 2:
+            wsDocRef = window.fsDoc(db, 'classrooms', classroomId, 'worksheets', "group_".concat(groupId));
+            _context9.n = 3;
+            return window.fsUpdateDoc(wsDocRef, {
+              groupTopic: newTopic
+            });
+          case 3:
+            showNotification("".concat(groupId, "\uBAA8\uB460\uC758 \uD0D0\uAD6C \uBA54\uC778 \uC8FC\uC81C\uB97C [").concat(newTopic, "](\uC73C)\uB85C \uC6D0\uACA9 \uAC15\uC81C \uC5C5\uB370\uC774\uD2B8\uD588\uC2B5\uB2C8\uB2E4."));
+            _context9.n = 5;
+            break;
+          case 4:
+            _context9.p = 4;
+            _t9 = _context9.v;
+            console.error(_t9);
+          case 5:
+            return _context9.a(2);
+        }
+      }, _callee9, null, [[1, 4]]);
+    }));
+    return function handleAdminUpdateGroupMeta(_x5, _x6) {
+      return _ref11.apply(this, arguments);
+    };
+  }();
+
+  // 교사 설정 화면에서 사용할 classroom 메타 업데이트 함수 (모둠 추가/삭제, 스파이게임 정답 변경, AI주제 변경 등)
+  var handleAdminUpdateClassroom = /*#__PURE__*/function () {
+    var _ref12 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee0(partialUpdate) {
+      var db, ref, _t0;
+      return _regenerator().w(function (_context0) {
+        while (1) switch (_context0.p = _context0.n) {
+          case 0:
+            if (!(!user || !isAdminLoggedIn || !window.firebaseDb)) {
+              _context0.n = 1;
+              break;
+            }
+            return _context0.a(2);
+          case 1:
+            _context0.p = 1;
+            db = window.firebaseDb;
+            ref = window.fsDoc(db, 'classrooms', classroomId);
+            _context0.n = 2;
+            return window.fsUpdateDoc(ref, partialUpdate);
+          case 2:
+            showNotification("수업 설정이 저장되었습니다.");
+            _context0.n = 4;
+            break;
+          case 3:
+            _context0.p = 3;
+            _t0 = _context0.v;
+            console.error(_t0);
+            showNotification("설정 저장 중 오류가 발생했습니다.", "error");
+          case 4:
+            return _context0.a(2);
+        }
+      }, _callee0, null, [[1, 3]]);
+    }));
+    return function handleAdminUpdateClassroom(_x7) {
+      return _ref12.apply(this, arguments);
+    };
+  }();
+  var handleExitClassroom = function handleExitClassroom() {
+    clearLocalSession();
+    onExit();
+  };
+  if (loading) {
+    return /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center justify-center min-h-screen bg-slate-900 text-white"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "text-center"
+    }, /*#__PURE__*/React.createElement("i", {
+      className: "fa-solid fa-spinner fa-spin text-4xl text-emerald-500 mb-4"
+    }), /*#__PURE__*/React.createElement("p", {
+      className: "text-lg font-semibold"
+    }, "\uBB38\uD654 \uBCC0\uB3D9 \uC0AC\uB840 \uBD84\uC11D \uC218\uC5C5 \uC900\uBE44\uC911...")));
+  }
+  if (classroomNotFound) {
+    return /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center justify-center min-h-screen bg-slate-900 text-white p-4"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "text-center max-w-md"
+    }, /*#__PURE__*/React.createElement("i", {
+      className: "fa-solid fa-triangle-exclamation text-4xl text-amber-400 mb-4"
+    }), /*#__PURE__*/React.createElement("p", {
+      className: "text-lg font-semibold mb-2"
+    }, "\uC218\uC5C5\uBC29\uC744 \uCC3E\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"), /*#__PURE__*/React.createElement("p", {
+      className: "text-slate-400 text-sm mb-6"
+    }, "\uC218\uC5C5\uBC29\uC774 \uC0AD\uC81C\uB418\uC5C8\uAC70\uB098 \uC798\uBABB\uB41C \uACBD\uB85C\uB85C \uC811\uC18D\uD558\uC168\uC2B5\uB2C8\uB2E4."), /*#__PURE__*/React.createElement("button", {
+      onClick: handleExitClassroom,
+      className: "bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition"
+    }, "\uCC98\uC74C\uC73C\uB85C \uB3CC\uC544\uAC00\uAE30")));
+  }
+  if (!classroom) return null;
+  var groupsData = classroom.groups || [];
+  var topicOptions = classroom.topicOptions || DEFAULT_TOPIC_OPTIONS;
+  var spyGameConfig = classroom.spyGame || {
+    enabled: true,
+    options: DEFAULT_SPY_OPTIONS,
+    correctAnswers: DEFAULT_SPY_ANSWERS
+  };
+  var spyOptionsLive = spyGameConfig.options || DEFAULT_SPY_OPTIONS;
+  var aiTopicRecommends = classroom.aiTopicRecommends || DEFAULT_AI_TOPIC_RECOMMENDS;
+  var currentGroupMeta = groupsData.find(function (g) {
+    return g.id === selectedGroup;
+  }) || {
+    members: [],
+    topic: topicOptions[0] || '음식'
+  };
+  var groupIds = groupsData.map(function (g) {
+    return g.id;
+  });
+  return /*#__PURE__*/React.createElement("div", {
+    className: "min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col justify-between"
+  }, /*#__PURE__*/React.createElement("header", {
+    className: "bg-gradient-to-r from-indigo-700 via-indigo-800 to-slate-900 text-white shadow-md"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "max-w-7xl mx-auto px-4 py-6 md:py-8 flex flex-col md:flex-row md:items-center justify-between gap-4"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap items-center gap-2 mb-1"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: handleExitClassroom,
+    className: "bg-white/10 hover:bg-white/20 text-indigo-100 text-[10px] px-2.5 py-1 rounded-full border border-white/10 font-bold flex items-center gap-1 transition"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-arrow-left"
+  }), " \uB098\uAC00\uAE30"), /*#__PURE__*/React.createElement("span", {
+    className: "bg-indigo-500/30 text-indigo-200 text-xs px-2.5 py-1 rounded-full border border-indigo-400/20 font-bold tracking-wider"
+  }, classroom.schoolName, " \xB7 ", classroom.teacherName, " \uC120\uC0DD\uB2D8"), /*#__PURE__*/React.createElement("span", {
+    className: "bg-emerald-500/20 text-emerald-300 text-xs px-2 py-0.5 rounded-full border border-emerald-400/20 font-bold flex items-center gap-1"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"
+  }), "\uC2E4\uC2DC\uAC04 \uD074\uB77C\uC6B0\uB4DC \uC5F0\uACB0\uB428")), /*#__PURE__*/React.createElement("h1", {
+    className: "text-2xl md:text-3xl font-extrabold tracking-tight"
+  }, classroom.unitTitle), /*#__PURE__*/React.createElement("p", {
+    className: "text-indigo-200 text-xs md:text-sm mt-1"
+  }, classroom.unitSubtitle)), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap items-center gap-2 bg-indigo-950/40 p-2 rounded-2xl border border-indigo-700/30"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return setActiveTab('home');
+    },
+    className: "flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold transition ".concat(activeTab === 'home' ? 'bg-indigo-600 text-white shadow' : 'text-indigo-200 hover:bg-indigo-800/30')
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-compass"
+  }), " \uD648 / \uBAA8\uB460 \uC18C\uAC1C"), spyGameConfig.enabled && /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return setActiveTab('spy_game');
+    },
+    className: "flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold transition ".concat(activeTab === 'spy_game' ? 'bg-indigo-600 text-white shadow' : 'text-indigo-200 hover:bg-indigo-800/30')
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-user-secret"
+  }), " \uBB38\uD654 \uC2A4\uD30C\uC774 \uAC8C\uC784"), /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return setActiveTab('worksheet');
+    },
+    className: "flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold transition ".concat(activeTab === 'worksheet' ? 'bg-indigo-600 text-white shadow' : 'text-indigo-200 hover:bg-indigo-800/30')
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-file-signature"
+  }), " \uC2E4\uC2DC\uAC04 \uD65C\uB3D9\uC9C0"), /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return setActiveTab('ai_center');
+    },
+    className: "flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold transition ".concat(activeTab === 'ai_center' ? 'bg-indigo-600 text-white shadow' : 'text-indigo-200 hover:bg-indigo-800/30')
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-robot"
+  }), " AI \uC790\uB8CC\uC870\uC0AC\uC2E4"), /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return setShowAdminModal(true);
+    },
+    className: "flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold bg-slate-800/80 text-slate-200 hover:bg-slate-700 border border-slate-700 transition"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-gear text-indigo-400"
+  }), " \uAD50\uC0AC\uC6A9")))), message && /*#__PURE__*/React.createElement("div", {
+    className: "fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg border transition-all transform translate-y-0 ".concat(message.type === 'error' ? 'bg-red-50 border-red-200 text-red-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700')
+  }, message.type === 'error' ? /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-triangle-exclamation text-red-600"
+  }) : /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-circle-check text-emerald-600"
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "text-sm font-semibold"
+  }, message.text)), /*#__PURE__*/React.createElement("main", {
+    className: "flex-grow max-w-7xl w-full mx-auto p-4 md:py-8"
+  }, activeTab === 'home' && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-8 animate-fadeIn"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-white rounded-3xl p-6 md:p-8 border border-slate-200 shadow-sm flex flex-col md:flex-row gap-6 md:items-center"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-indigo-100/70 p-4 rounded-2xl text-indigo-700 flex-shrink-0 self-start md:self-center"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-compass text-4xl"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "text-xl md:text-2xl font-extrabold text-slate-800"
+  }, "\uBC18\uAC11\uC2B5\uB2C8\uB2E4 \uC694\uC6D0 \uC5EC\uB7EC\uBD84! "), /*#__PURE__*/React.createElement("p", {
+    className: "text-slate-600 leading-relaxed text-sm"
+  }, "\uC624\uB298\uC740 \uC77C\uC0C1\uC0DD\uD65C \uC18D\uC5D0 \uAE4A\uC219\uC774 \uC2A4\uBA70\uB4E0 ", /*#__PURE__*/React.createElement("strong", {
+    className: "text-indigo-600 font-bold"
+  }, "\uB2E4\uC591\uD55C \uBB38\uD654 \uBCC0\uB3D9 \uC591\uC0C1"), "\uC744 \uC9C1\uC811 \uD0D0\uC0C9\uD558\uACE0 \uC131\uCC30\uD574\uBD05\uC2DC\uB2E4. ", /*#__PURE__*/React.createElement("br", null), spyGameConfig.enabled && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("strong", {
+    className: "text-indigo-600 font-bold"
+  }, "\uBB38\uD654 \uC2A4\uD30C\uC774 \uAC8C\uC784"), "\uC744 \uD1B5\uD574 \uC9C0\uB09C \uC2DC\uAC04 \uBC30\uC6B4 \uBB38\uD654 \uBCC0\uB3D9\uC758 \uC694\uC778\uACFC \uC591\uC0C1\uC744 \uB2E4\uC2DC \uD559\uC2B5\uD558\uACE0, \uC774\uC5B4 "), "\uC870\uC6D0\uB4E4\uACFC \uD568\uAED8 ", /*#__PURE__*/React.createElement("strong", {
+    className: "text-indigo-600 font-bold"
+  }, "\uC2E4\uC2DC\uAC04 \uACF5\uB3D9 \uD65C\uB3D9 \uBCF4\uACE0\uC11C"), "\uB97C \uC791\uC131\uD558\uACE0 \uBC1C\uD45C\uD574\uBD05\uC2DC\uB2E4!"), /*#__PURE__*/React.createElement("div", {
+    className: "pt-2 flex flex-wrap gap-2"
+  }, spyGameConfig.enabled && /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return setActiveTab('spy_game');
+    },
+    className: "bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2.5 px-5 rounded-xl shadow-sm transition"
+  }, "\uD83D\uDD75\uFE0F\u200D\u2642\uFE0F 1\uB2E8\uACC4: \uBB38\uD654 \uC2A4\uD30C\uC774 \uAC8C\uC784 \uCC38\uC5EC"), /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return setActiveTab('worksheet');
+    },
+    className: "bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2.5 px-5 rounded-xl transition"
+  }, "\u270D\uFE0F ", spyGameConfig.enabled ? '2단계: ' : '', "\uC2E4\uC2DC\uAC04 \uBCF4\uACE0\uC11C \uC791\uC131\uCC98\uB85C \uC774\uB3D9")))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 md:grid-cols-3 gap-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-amber-50 border border-amber-200/60 rounded-2xl p-4 flex gap-3"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-2xl"
+  }, "\uD83D\uDD25"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h4", {
+    className: "font-bold text-amber-900 text-xs"
+  }, "\uC218\uC5C5 \uC790\uB3D9 \uB3D9\uAE30\uD654"), /*#__PURE__*/React.createElement("p", {
+    className: "text-amber-700 text-[11px] mt-1"
+  }, "\uBCC4\uB3C4 \uB85C\uADF8\uC778 \uC5C6\uC774, \uC870\uC6D0\uB4E4\uACFC \uAC01\uC790 \uD0DC\uBE14\uB9BF\uC5D0\uC11C \uC785\uB825\uD558\uBA74 \uC2E4\uC2DC\uAC04\uC73C\uB85C \uBCF4\uACE0\uC11C\uB97C \uACF5\uB3D9 \uC791\uC5C5\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."))), /*#__PURE__*/React.createElement("div", {
+    className: "bg-sky-50 border border-sky-200/60 rounded-2xl p-4 flex gap-3"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-2xl"
+  }, "\uD83D\uDCF7"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h4", {
+    className: "font-bold text-sky-900 text-xs"
+  }, "\uC2E4\uC2DC\uAC04 \uC0AC\uC9C4 \uC5C5\uB85C\uB4DC"), /*#__PURE__*/React.createElement("p", {
+    className: "text-sky-700 text-[11px] mt-1"
+  }, "\uC6F9 \uC11C\uCE6D\uC744 \uD1B5\uD574 \uD0D0\uAD6C \uBB38\uD654 \uD604\uC0C1\uC5D0 \uB300\uD55C \uC774\uBBF8\uC9C0\uB97C \uD0D0\uC0C9\uD558\uC5EC \uBCF4\uACE0\uC11C\uC5D0 \uBC14\uB85C \uC5C5\uB85C\uB4DC\uD558\uC5EC \uCD94\uAC00\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."))), /*#__PURE__*/React.createElement("div", {
+    className: "bg-emerald-50 border border-emerald-200/60 rounded-2xl p-4 flex gap-3"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-2xl"
+  }, "\uD83C\uDFC5"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h4", {
+    className: "font-bold text-emerald-900 text-xs"
+  }, spyGameConfig.enabled ? '스파이 게임 리포트' : '모둠 협업 보고서'), /*#__PURE__*/React.createElement("p", {
+    className: "text-emerald-700 text-[11px] mt-1"
+  }, spyGameConfig.enabled ? '정보 요원의 단서를 해독하여 접선 장소를 찾으세요! 성공하면 요원 인증서가 수여됩니다.' : '조원들과 함께 문화 변동 사례를 분석하고 실시간으로 보고서를 완성해보세요.')))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
+    className: "text-base md:text-lg font-black text-slate-800 flex items-center gap-2 mb-4"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-users text-indigo-600"
+  }), "\uC6B0\uB9AC \uD559\uAE09 \uBAA8\uB460 \uBC30\uC815 \uBC0F \uC9C0\uC815 \uC8FC\uC81C \uD604\uD669"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+  }, groupsData.map(function (g) {
+    return /*#__PURE__*/React.createElement(GroupCard, {
+      key: g.id,
+      group: g,
+      classroomId: classroomId,
+      onClick: function onClick() {
+        setSelectedGroup(g.id);
+        setActiveTab('worksheet');
+      }
+    });
+  })))), activeTab === 'spy_game' && spyGameConfig.enabled && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-8 animate-fadeIn"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 lg:grid-cols-12 gap-8"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "lg:col-span-7 space-y-6"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-white rounded-3xl p-6 md:p-8 border border-slate-200 shadow-sm space-y-5"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-3 border-b border-slate-100 pb-4"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-3xl"
+  }, "\uD83D\uDD75\uFE0F\u200D\u2642\uFE0F"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
+    className: "text-lg font-bold text-slate-800"
+  }, "\uCD5C\uC885 \uAE30\uBC00 \uC811\uC120 \uC554\uD638 \uD574\uB3C5"), /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-slate-400"
+  }, "\uB2E8\uC11C\uB97C \uBCF4\uACE0 \uC554\uD638\uB97C \uD480\uC774\uD558\uC138\uC694."))), /*#__PURE__*/React.createElement("div", {
+    className: "bg-indigo-50 border border-indigo-100 p-4 rounded-2xl flex items-start gap-3 animate-pulse"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-2xl"
+  }, "\u2709\uFE0F"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", {
+    className: "text-xs font-black text-indigo-800 block"
+  }, "\uC815\uBCF4 \uC694\uC6D0\uC774 \uB0A8\uAE34 \uC811\uC120 \uC554\uD638"), /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-indigo-700 mt-1 font-mono tracking-wider bg-white/60 px-2 py-1.5 rounded-lg border border-indigo-100 inline-block font-bold"
+  }, "\uAC04\uC811 \u2794 \uB0B4\uC7AC \u2794 \uC678\uC7AC \u2794 \uC790\uADF9"))), /*#__PURE__*/React.createElement("form", {
+    onSubmit: handleSpySubmit,
+    className: "space-y-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 gap-4"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1"
+  }, "\uBCF8\uC778 \uC774\uB984 (\uC2E4\uBA85)"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: spyName,
+    onChange: function onChange(e) {
+      return setSpyName(e.target.value);
+    },
+    placeholder: "\uC2E4\uBA85 \uAE30\uC785",
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold",
+    required: true
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1"
+  }, "\uC18C\uC18D \uBAA8\uB460 \uC9C0\uC815"), /*#__PURE__*/React.createElement("select", {
+    value: spyGroup,
+    onChange: function onChange(e) {
+      return setSpyGroup(e.target.value);
+    },
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold"
+  }, groupIds.map(function (n) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: n,
+      value: n
+    }, n, "\uBAA8\uB460");
+  })))), /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-50 p-5 rounded-2xl border border-slate-200/60 space-y-4"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-xs font-black text-indigo-700 flex items-center gap-1.5 uppercase tracking-wider"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "w-1.5 h-1.5 rounded-full bg-indigo-600 animate-ping"
+  }), "\uC694\uC778 \uB9E4\uCE6D \uD574\uB3C5 \uB2E8\uC11C \uC120\uD0DD"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 md:grid-cols-2 gap-4"
+  }, [{
+    key: 'region',
+    label: '1단계: 접선 지역'
+  }, {
+    key: 'place',
+    label: '2단계: 접선 장소'
+  }, {
+    key: 'item',
+    label: '3단계: 가져갈 암호 물건'
+  }, {
+    key: 'contact',
+    label: '4단계: 비밀 접선 인물'
+  }].map(function (_ref13) {
+    var key = _ref13.key,
+      label = _ref13.label;
+    return /*#__PURE__*/React.createElement("div", {
+      key: key
+    }, /*#__PURE__*/React.createElement("label", {
+      className: "block text-xs font-bold text-slate-500 mb-1"
+    }, label), /*#__PURE__*/React.createElement("select", {
+      value: spyAnswers[key] || '',
+      onChange: function onChange(e) {
+        return setSpyAnswers(function (prev) {
+          return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, key, e.target.value));
+        });
+      },
+      className: "w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold"
+    }, (spyOptionsLive[key] || []).map(function (opt) {
+      return /*#__PURE__*/React.createElement("option", {
+        key: opt,
+        value: opt
+      }, opt);
+    })));
+  }))), /*#__PURE__*/React.createElement("button", {
+    type: "submit",
+    className: "w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 px-6 rounded-2xl shadow transition text-xs flex items-center justify-center gap-2"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-satellite-dish"
+  }), " \uCD5C\uC885 \uC811\uC120 \uC815\uBCF4 \uBB34\uC804 \uC1A1\uC2E0"))), spyResult === 'success' && /*#__PURE__*/React.createElement("div", {
+    className: "bg-gradient-to-br from-amber-50 to-orange-50 border-4 border-double border-amber-300 rounded-3xl p-6 md:p-8 shadow-md text-center max-w-xl mx-auto space-y-4 animate-scaleUp"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-amber-500 text-5xl animate-bounce"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-award"
+  })), /*#__PURE__*/React.createElement("h4", {
+    className: "text-xl font-black text-amber-800 tracking-wider"
+  }, "\uD2B9 \uC218 \uAE30 \uBC00 \uC694 \uC6D0 \uC778 \uC99D \uC11C"), /*#__PURE__*/React.createElement("p", {
+    className: "text-base font-bold text-slate-800"
+  }, "\uC694\uC6D0: ", spyName), /*#__PURE__*/React.createElement("div", {
+    className: "w-16 h-0.5 bg-amber-200 mx-auto"
+  }), /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-slate-600 max-w-sm mx-auto leading-relaxed font-medium"
+  }, "\uC704 \uC694\uC6D0\uC740 \uC6B0\uB9AC \uAD50\uACFC \uAC1C\uB150\uC758 \uC77C\uC0C1 \uBB38\uD654 \uBCC0\uB3D9 \uB2E8\uC11C \uC870\uD569\uC744 \uC624\uCC28 \uC5C6\uC774 \uC644\uBCBD\uD558\uAC8C \uD310\uB3C5\uD558\uACE0 \uBCF5\uAD6C\uD558\uB294 \uACE0\uB09C\uB3C4 \uD559\uC220 \uC784\uBB34\uB97C \uC644\uC218\uD588\uC73C\uBBC0\uB85C \uC774\uC5D0 \uC815\uBCF4 \uC694\uC6D0 \uC99D\uC11C\uB97C \uC218\uC5EC\uD569\uB2C8\uB2E4."), /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between text-[10px] text-slate-400 pt-4 px-4 border-t border-amber-200/40"
+  }, /*#__PURE__*/React.createElement("span", null, "\uD574\uB3C5 \uC778\uC99D\uC77C: ", spyGameConfig.certificateDate), /*#__PURE__*/React.createElement("span", {
+    className: "font-bold text-slate-700"
+  }, spyGameConfig.teacherSignature))), spyResult === 'fail' && /*#__PURE__*/React.createElement("div", {
+    className: "bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 text-xs flex items-start gap-3"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-circle-exclamation text-lg text-rose-600 flex-shrink-0 mt-0.5"
+  }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("strong", {
+    className: "block font-bold"
+  }, "\uC624\uB958: \uAE30\uBC00 \uC811\uC120 \uC815\uBCF4 \uBD88\uC77C\uCE58"), /*#__PURE__*/React.createElement("span", {
+    className: "block mt-1 text-slate-600"
+  }, "\uC81C\uCD9C\uB41C \uC815\uBCF4 \uC911 ", /*#__PURE__*/React.createElement("span", {
+    className: "font-extrabold text-rose-600 underline"
+  }, wrongCount, "\uAC1C"), "\uAC00 \uC554\uD638\uC640 \uB9DE\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."), /*#__PURE__*/React.createElement("span", {
+    className: "block text-[11px] text-rose-600 mt-1 font-medium"
+  }, "\uD83D\uDCA1 \uD301: \uAD50\uC2E4 \uC804\uBA74\uC5D0 \uD65C\uC131\uD654\uB41C \uC0AC\uD68C\uBB38\uD654 \uAC1C\uB150 \uD034\uC988 \uC2A4\uD06C\uB9B0\uC758 \uC120\uC870\uC801 \uD750\uB984\uC744 \uC8FC\uC758 \uAE4A\uAC8C \uD310\uB3C5\uD558\uC138\uC694!")))), /*#__PURE__*/React.createElement("div", {
+    className: "lg:col-span-5 space-y-6"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-white rounded-3xl p-5 md:p-6 border border-slate-200 shadow-sm flex flex-col h-[520px]"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between mb-4 border-b border-slate-100 pb-3"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-xl"
+  }, "\uD83D\uDCE1"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h4", {
+    className: "font-bold text-slate-800 text-xs"
+  }, "\uC2E4\uC2DC\uAC04 \uD574\uB3C5 \uC644\uB8CC \uD1B5\uACC4\uD310"), /*#__PURE__*/React.createElement("p", {
+    className: "text-slate-400 text-[10px]"
+  }, "\uD559\uAE09 \uC694\uC6D0\uB4E4\uC758 \uB3D9\uAE30\uD654 \uC0C1\uD0DC \uD604\uD669"))), /*#__PURE__*/React.createElement("span", {
+    className: "bg-indigo-50 text-indigo-700 text-xs px-2.5 py-1 rounded-lg font-bold"
+  }, "\uC131\uACF5: ", allSubmissions.filter(function (s) {
+    return s.isCleared;
+  }).length, "\uBA85")), /*#__PURE__*/React.createElement("div", {
+    className: "flex-1 overflow-y-auto space-y-2 pr-1"
+  }, allSubmissions.length === 0 ? /*#__PURE__*/React.createElement("div", {
+    className: "h-full flex flex-col items-center justify-center text-slate-400 py-12 text-center"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-satellite-dish text-2xl animate-bounce text-indigo-400 mb-2"
+  }), /*#__PURE__*/React.createElement("p", {
+    className: "text-[11px]"
+  }, "\uB2E4\uB978 \uBAA8\uB460\uC6D0\uB4E4\uC758 \uAE30\uBC00 \uC554\uD638 \uD574\uB3C5\uC744 \uD0D0\uC0C9 \uC911\uC785\uB2C8\uB2E4...")) : allSubmissions.sort(function (a, b) {
+    return (b.submittedAt || '').localeCompare(a.submittedAt || '');
+  }).map(function (sub) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: sub.id,
+      className: "p-3 rounded-xl border flex items-center justify-between transition text-xs ".concat(sub.isCleared ? 'bg-amber-50/40 border-amber-200/50' : 'bg-slate-50 border-slate-200/60')
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center gap-2"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "text-sm"
+    }, sub.isCleared ? "🏅" : "⏳"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      className: "font-bold text-slate-800 flex items-center gap-1.5"
+    }, sub.name, /*#__PURE__*/React.createElement("span", {
+      className: "bg-slate-200 text-slate-600 text-[9px] px-1.5 py-0.5 rounded font-bold"
+    }, sub.group, "\uBAA8\uB460")), /*#__PURE__*/React.createElement("span", {
+      className: "text-[9px] text-slate-400 block mt-0.5"
+    }, sub.isCleared ? "접선 성공" : "단서 오류 - 해독 실패"))), /*#__PURE__*/React.createElement("span", {
+      className: "text-[9px] font-black px-2 py-0.5 rounded ".concat(sub.isCleared ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-500')
+    }, sub.isCleared ? "CLEARED" : "FAILED"));
+  })))))), activeTab === 'worksheet' && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-6 animate-fadeIn"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-white rounded-3xl p-5 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-3"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "bg-indigo-100 p-2.5 rounded-2xl text-indigo-700"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-file-signature text-xl"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
+    className: "font-extrabold text-sm md:text-base text-slate-800"
+  }, "\uC2E4\uC2DC\uAC04 \uBAA8\uB460 \uACF5\uB3D9 \uD65C\uB3D9 \uBCF4\uACE0\uC11C \uC791\uC131\uB300"), /*#__PURE__*/React.createElement("p", {
+    className: "text-slate-400 text-xs"
+  }, "\uC791\uC131 \uC911\uC778 \uBAA8\uB4E0 \uD544\uB4DC\uB294 \uD074\uB77C\uC6B0\uB4DC\uC5D0 \uC2E4\uC2DC\uAC04\uC73C\uB85C \uBCF4\uC874 \uBC0F \uB3D9\uAE30\uD654\uB429\uB2C8\uB2E4."))), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap items-center gap-2"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-xs font-bold text-slate-500"
+  }, "\uBAA8\uB460 \uC2A4\uC704\uCE58:"), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/50 flex-wrap"
+  }, groupIds.map(function (num) {
+    return /*#__PURE__*/React.createElement("button", {
+      key: num,
+      onClick: function onClick() {
+        return setSelectedGroup(num);
+      },
+      className: "px-3 py-1.5 rounded-lg text-xs font-black transition-all ".concat(selectedGroup === num ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200')
+    }, num, "\uC870");
+  })))), /*#__PURE__*/React.createElement("div", {
+    className: "bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-900 text-white p-5 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2 mb-1.5"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "bg-indigo-500 text-white font-black text-[9px] px-2 py-0.5 rounded uppercase tracking-wider"
+  }, "\uC2E4\uC2DC\uAC04 \uACF5\uC720 \uC138\uC158 \uC791\uB3D9 \uC911"), /*#__PURE__*/React.createElement("span", {
+    className: "text-[10px] text-slate-400"
+  }, "ID: group_", selectedGroup)), /*#__PURE__*/React.createElement("h4", {
+    className: "text-base md:text-lg font-bold tracking-tight"
+  }, "\uC81C ", selectedGroup, "\uBAA8\uB460 \uC0AC\uD68C\uBB38\uD654 \uC2E4\uC2DC\uAC04 \uD611\uB3D9 \uBCF4\uACE0\uC11C")), /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2 text-xs bg-slate-800/80 px-4 py-2 rounded-xl border border-slate-700/60 self-start sm:self-center"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "text-slate-300 font-medium"
+  }, "\uC2E4\uC2DC\uAC04 \uC6D0\uACA9 \uC804\uC1A1 \uBCF4\uC874 \uBCF4\uC99D"))), /*#__PURE__*/React.createElement("div", {
+    className: "p-6 md:p-8 space-y-8"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 md:grid-cols-12 gap-6"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "md:col-span-4 space-y-4"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uD83D\uDC51 \uBAA8\uB460\uC7A5 \uC9C0\uC815 (\uBA85\uB2E8 \uC911\uC5D0\uC11C \uC9C0\uC815)"), /*#__PURE__*/React.createElement("select", {
+    value: currentWorksheet.groupLeader,
+    onChange: function onChange(e) {
+      var val = e.target.value;
+      setCurrentWorksheet(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, {
+          groupLeader: val
+        });
+      });
+      saveWorksheetField({
+        groupLeader: val
+      });
+    },
+    className: "w-full bg-amber-50/70 border-2 border-amber-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "-- \uBAA8\uB460\uC7A5 \uC9C0\uC815 --"), currentGroupMeta.members.map(function (member) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: member,
+      value: member
+    }, "\uD83D\uDC51 ", member);
+  }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uC870\uC6D0 \uBA85\uB2E8 \uD604\uD669"), /*#__PURE__*/React.createElement("textarea", {
+    rows: 2,
+    value: currentWorksheet.groupMembers,
+    onChange: function onChange(e) {
+      var val = e.target.value;
+      setCurrentWorksheet(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, {
+          groupMembers: val
+        });
+      });
+      saveWorksheetField({
+        groupMembers: val
+      });
+    },
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium focus:ring-2 focus:ring-indigo-500",
+    placeholder: "\uC870\uC6D0\uB4E4\uC758 \uC774\uB984\uC744 \uC27C\uD45C\uB85C \uC791\uC131\uD558\uC138\uC694."
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "md:col-span-8 space-y-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 sm:grid-cols-2 gap-4"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uD0D0\uAD6C \uC18C\uC8FC\uC81C \uC601\uC5ED \uC9C0\uC815"), /*#__PURE__*/React.createElement("select", {
+    value: currentWorksheet.groupTopic,
+    onChange: function onChange(e) {
+      var val = e.target.value;
+      setCurrentWorksheet(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, {
+          groupTopic: val
+        });
+      });
+      saveWorksheetField({
+        groupTopic: val
+      });
+      if (isAdminLoggedIn) handleAdminUpdateGroupMeta(selectedGroup, val);
+    },
+    className: "w-full bg-indigo-50/80 border border-indigo-200 text-indigo-950 rounded-xl px-3 py-2.5 text-xs font-bold focus:ring-2 focus:ring-indigo-500"
+  }, topicOptions.map(function (opt) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: opt,
+      value: opt
+    }, "\uD83D\uDCCC ", opt);
+  }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uC120\uD0DD\uD55C \uAD6C\uCCB4\uC801 \uC0AC\uB840 \uD604\uC0C1"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: currentWorksheet.cultureName,
+    onChange: function onChange(e) {
+      var val = e.target.value;
+      setCurrentWorksheet(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, {
+          cultureName: val
+        });
+      });
+      saveWorksheetField({
+        cultureName: val
+      });
+    },
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold focus:ring-2 focus:ring-indigo-500",
+    placeholder: "\uC608: \uD55C\uAD6D\uD654\uB41C \uB9C8\uB77C\uD0D5 \uC720\uD589"
+  }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uC8FC\uC81C \uD604\uC0C1 \uC120\uC815 \uADFC\uAC70"), /*#__PURE__*/React.createElement("textarea", {
+    rows: 2,
+    value: currentWorksheet.cultureReason,
+    onChange: function onChange(e) {
+      var val = e.target.value;
+      setCurrentWorksheet(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, {
+          cultureReason: val
+        });
+      });
+      saveWorksheetField({
+        cultureReason: val
+      });
+    },
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500",
+    placeholder: "\uC6B0\uB9AC \uC870\uAC00 \uC77C\uC0C1\uC0DD\uD65C \uC18D\uC5D0\uC11C \uC774 \uBB38\uD654 \uD604\uC0C1\uC5D0 \uC9D1\uC911\uD558\uAC8C \uB41C \uACC4\uAE30\uC640 \uB17C\uB9AC\uC801 \uC774\uC720\uB97C \uAE30\uC7AC\uD558\uC138\uC694."
+  })))), /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-3"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-xs font-extrabold text-slate-700 flex items-center gap-1.5"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-camera text-indigo-600"
+  }), " \uD604\uC7A5 \uC0AC\uC9C4 \uC2E4\uC2DC\uAC04 \uCCA8\uBD80 \uBC0F \uC5F0\uACC4"), /*#__PURE__*/React.createElement("span", {
+    className: "text-[10px] text-slate-400"
+  }, "\uCE74\uBA54\uB77C \uC989\uC11D \uCD2C\uC601 \uD639\uC740 \uC800\uC7A5 \uD30C\uC77C \uC5F0\uACC4")), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-col sm:flex-row items-center gap-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex-1 w-full"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "file",
+    accept: "image/*",
+    onChange: handleImageUpload,
+    id: "culture-img-upload-field",
+    className: "hidden"
+  }), /*#__PURE__*/React.createElement("label", {
+    htmlFor: "culture-img-upload-field",
+    className: "flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-4 cursor-pointer hover:bg-slate-100 hover:border-indigo-400 transition text-center"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-2xl mb-1"
+  }, "\uD83D\uDCF8"), /*#__PURE__*/React.createElement("span", {
+    className: "text-xs font-bold text-slate-600"
+  }, "\uD0DC\uBE14\uB9BF\uC5D0\uC11C \uC0AC\uC9C4 \uCC0D\uC5B4 \uB4F1\uB85D\uD558\uAE30"), /*#__PURE__*/React.createElement("span", {
+    className: "text-[9px] text-slate-400 mt-0.5"
+  }, "\uAD8C\uC7A5 \uC6A9\uB7C9: 800KB \uC774\uB0B4"))), /*#__PURE__*/React.createElement("div", {
+    className: "w-full sm:w-48 h-32 bg-slate-100 rounded-xl border border-slate-200 flex items-center justify-center overflow-hidden relative"
+  }, currentWorksheet.cultureImageBase64 ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("img", {
+    src: currentWorksheet.cultureImageBase64,
+    alt: "\uCCA8\uBD80 \uD604\uC0C1",
+    className: "w-full h-full object-cover"
+  }), /*#__PURE__*/React.createElement("button", {
+    onClick: handleRemoveImage,
+    className: "absolute top-1 right-1 bg-rose-600 hover:bg-rose-700 text-white rounded-full p-1.5 shadow transition"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-trash-can text-xs"
+  }))) : /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-400 text-center text-[10px] px-2"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-image text-xl mb-1 text-slate-300"
+  }), /*#__PURE__*/React.createElement("br", null), "\uB4F1\uB85D\uB41C \uC774\uBBF8\uC9C0 \uC5C6\uC74C")))), /*#__PURE__*/React.createElement("div", {
+    className: "h-px bg-slate-100 my-4"
+  }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h5", {
+    className: "font-extrabold text-slate-800 text-xs md:text-sm mb-4 flex items-center gap-2 border-l-4 border-indigo-600 pl-2"
+  }, "1. \uBB38\uD654 \uBCC0\uB3D9 \uC694\uC778 \uC138\uBD80 \uBD84\uC11D"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 lg:grid-cols-2 gap-6"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-50/50 rounded-2xl p-5 border border-slate-200/80 space-y-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "bg-slate-200 text-slate-700 text-[10px] font-black px-2.5 py-1 rounded"
+  }, "\uB0B4\uC7AC\uC801 \uC694\uC778"), /*#__PURE__*/React.createElement("span", {
+    className: "text-[10px] text-slate-400"
+  }, "\uBC1C\uBA85 \uB610\uB294 \uBC1C\uACAC \uC601\uC5ED")), /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-4"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: (_currentWorksheet$fac = currentWorksheet.factorInternalType) === null || _currentWorksheet$fac === void 0 ? void 0 : _currentWorksheet$fac.includes('invention'),
+    onChange: function onChange(e) {
+      var checked = e.target.checked;
+      var arr = _toConsumableArray(currentWorksheet.factorInternalType || []);
+      if (checked) arr.push('invention');else arr = arr.filter(function (i) {
+        return i !== 'invention';
+      });
+      setCurrentWorksheet(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, {
+          factorInternalType: arr
+        });
+      });
+      saveWorksheetField({
+        factorInternalType: arr
+      });
+    },
+    className: "rounded text-indigo-600 focus:ring-indigo-500"
+  }), " \uBC1C\uBA85"), /*#__PURE__*/React.createElement("label", {
+    className: "flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: (_currentWorksheet$fac2 = currentWorksheet.factorInternalType) === null || _currentWorksheet$fac2 === void 0 ? void 0 : _currentWorksheet$fac2.includes('discovery'),
+    onChange: function onChange(e) {
+      var checked = e.target.checked;
+      var arr = _toConsumableArray(currentWorksheet.factorInternalType || []);
+      if (checked) arr.push('discovery');else arr = arr.filter(function (i) {
+        return i !== 'discovery';
+      });
+      setCurrentWorksheet(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, {
+          factorInternalType: arr
+        });
+      });
+      saveWorksheetField({
+        factorInternalType: arr
+      });
+    },
+    className: "rounded text-indigo-600 focus:ring-indigo-500"
+  }), " \uBC1C\uACAC")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-[10px] font-bold text-slate-500 mb-1"
+  }, "\uAD6C\uCCB4\uC801 \uC694\uC778 \uADFC\uAC70 \uAE30\uC7AC"), /*#__PURE__*/React.createElement("textarea", {
+    rows: 3,
+    value: currentWorksheet.factorInternalDesc,
+    onChange: function onChange(e) {
+      var val = e.target.value;
+      setCurrentWorksheet(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, {
+          factorInternalDesc: val
+        });
+      });
+      saveWorksheetField({
+        factorInternalDesc: val
+      });
+    },
+    className: "w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500",
+    placeholder: "\uC0C8\uB85C \uAC1C\uBC1C\uB418\uAC70\uB098 \uC0AC\uD68C \uC548\uC5D0\uC11C \uBBF8\uCC98 \uBAB0\uB790\uB358 \uC694\uC18C\uB97C \uCC3E\uAC8C \uB41C \uAD6C\uCCB4\uC801 \uC2E4\uC0C1\uC744 \uC11C\uC220\uD558\uC138\uC694."
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-50/50 rounded-2xl p-5 border border-slate-200/80 space-y-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "bg-indigo-50 text-indigo-700 text-[10px] font-black px-2.5 py-1 rounded"
+  }, "\uC678\uC7AC\uC801 \uC694\uC778"), /*#__PURE__*/React.createElement("span", {
+    className: "text-[10px] text-slate-400"
+  }, "\uC9C1\uC811, \uAC04\uC811, \uC790\uADF9 \uC804\uD30C \uC601\uC5ED")), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap items-center gap-4"
+  }, [['direct', '직접 전파'], ['indirect', '간접 전파'], ['stimulus', '자극 전파']].map(function (_ref14) {
+    var _currentWorksheet$fac3;
+    var _ref15 = _slicedToArray(_ref14, 2),
+      val = _ref15[0],
+      lbl = _ref15[1];
+    return /*#__PURE__*/React.createElement("label", {
+      key: val,
+      className: "flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer"
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "checkbox",
+      checked: (_currentWorksheet$fac3 = currentWorksheet.factorExternalType) === null || _currentWorksheet$fac3 === void 0 ? void 0 : _currentWorksheet$fac3.includes(val),
+      onChange: function onChange(e) {
+        var checked = e.target.checked;
+        var arr = _toConsumableArray(currentWorksheet.factorExternalType || []);
+        if (checked) arr.push(val);else arr = arr.filter(function (i) {
+          return i !== val;
+        });
+        setCurrentWorksheet(function (prev) {
+          return _objectSpread(_objectSpread({}, prev), {}, {
+            factorExternalType: arr
+          });
+        });
+        saveWorksheetField({
+          factorExternalType: arr
+        });
+      },
+      className: "rounded text-indigo-600 focus:ring-indigo-500"
+    }), " ", lbl);
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-[10px] font-bold text-slate-500 mb-1"
+  }, "\uAD6C\uCCB4\uC801 \uC694\uC778 \uADFC\uAC70 \uAE30\uC7AC"), /*#__PURE__*/React.createElement("textarea", {
+    rows: 3,
+    value: currentWorksheet.factorExternalDesc,
+    onChange: function onChange(e) {
+      var val = e.target.value;
+      setCurrentWorksheet(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, {
+          factorExternalDesc: val
+        });
+      });
+      saveWorksheetField({
+        factorExternalDesc: val
+      });
+    },
+    className: "w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500",
+    placeholder: "\uC678\uAD6D \uC778\uC801 \uAD50\uB958(\uC9C1\uC811), \uBBF8\uB514\uC5B4 \uBC0F \uC778\uD130\uB137 \uD50C\uB7AB\uD3FC(\uAC04\uC811), \uC544\uC774\uB514\uC5B4\uB97C \uC735\uD569\uD55C \uC790\uADF9 \uD615\uD0DC \uB4F1 \uC804\uD30C \uACBD\uB85C\uB97C \uC0C1\uC138\uD788 \uC4F0\uC138\uC694."
+  })))), /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-50 rounded-2xl p-5 border border-slate-200 mt-4 space-y-4"
+  }, /*#__PURE__*/React.createElement("h6", {
+    className: "text-xs font-extrabold text-slate-700"
+  }, "\uC804\uB798 \uC5ED\uC0AC \uBC0F \uACE0\uC720 \uC2DC\uC810\uC758 \uBC30\uACBD \uBD84\uC11D"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 md:grid-cols-2 gap-4"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-[10px] font-bold text-slate-500 mb-1"
+  }, "\uD604\uC0C1 \uBC1C\uC0DD \uC774\uC804 \uACE0\uC720\uD55C \uACFC\uAC70 \uC591\uC0C1"), /*#__PURE__*/React.createElement("textarea", {
+    rows: 2,
+    value: currentWorksheet.pastCulture,
+    onChange: function onChange(e) {
+      var val = e.target.value;
+      setCurrentWorksheet(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, {
+          pastCulture: val
+        });
+      });
+      saveWorksheetField({
+        pastCulture: val
+      });
+    },
+    className: "w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500",
+    placeholder: "\uC774 \uC678\uB798 \uBB38\uD654\uAC00 \uC804\uD30C\uB418\uAE30 \uC774\uC804, \uC6B0\uB9AC \uC870\uC0C1\uB4E4\uC774 \uD5A5\uC720\uD558\uB358 \uACE0\uC720\uC758 \uC77C\uC0C1 \uBAA8\uC2B5\uC744 \uC785\uB825\uD558\uC138\uC694."
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-[10px] font-bold text-slate-500 mb-1"
+  }, "\uC2E0\uB8B0 \uCD9C\uCC98 \uC815\uBCF4 \uAE30\uC7AC"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: currentWorksheet.pastSource,
+    onChange: function onChange(e) {
+      var val = e.target.value;
+      setCurrentWorksheet(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, {
+          pastSource: val
+        });
+      });
+      saveWorksheetField({
+        pastSource: val
+      });
+    },
+    className: "w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:ring-2 focus:ring-indigo-500",
+    placeholder: "\uCC38\uACE0\uD55C \uBC31\uACFC\uC0AC\uC804, \uC2E0\uBB38 \uBCF4\uB3C4 \uC544\uCE74\uC774\uBE0C, \uC5F0\uAD6C \uBCF4\uACE0\uC11C \uB4F1"
+  }))))), /*#__PURE__*/React.createElement("div", {
+    className: "h-px bg-slate-100 my-4"
+  }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h5", {
+    className: "font-extrabold text-slate-800 text-xs md:text-sm mb-4 flex items-center gap-2 border-l-4 border-indigo-600 pl-2"
+  }, "2. \uBB38\uD654 \uC811\uBCC0 \uACB0\uACFC \uBC0F \uBCC0\uB3D9\uC758 \uC131\uACA9 \uADDC\uC815"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 md:grid-cols-3 gap-4 mb-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "border border-slate-200 rounded-2xl p-4 bg-slate-50/50"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1"
+  }, "\uACFC\uAC70\uC758 \uC804\uD1B5 \uBB38\uD654 \uC694\uC18C"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: currentWorksheet.transPast,
+    onChange: function onChange(e) {
+      var val = e.target.value;
+      setCurrentWorksheet(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, {
+          transPast: val
+        });
+      });
+      saveWorksheetField({
+        transPast: val
+      });
+    },
+    className: "w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500",
+    placeholder: "\uC608: \uD55C\uAD6D \uACE0\uC720\uC758 \uC804\uACE8 \uC2DD\uBB38\uD654"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "border border-slate-200 rounded-2xl p-4 bg-slate-50/50"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1"
+  }, "\uB3C4\uC785\uB41C \uC678\uB798 \uBB38\uD654 \uC694\uC18C"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: currentWorksheet.transForeign,
+    onChange: function onChange(e) {
+      var val = e.target.value;
+      setCurrentWorksheet(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, {
+          transForeign: val
+        });
+      });
+      saveWorksheetField({
+        transForeign: val
+      });
+    },
+    className: "w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500",
+    placeholder: "\uC608: \uC911\uAD6D \uC0AC\uCC9C\uC2DD \uAC15\uD55C \uB9E4\uC6B4 \uD5A5\uC2E0\uB8CC"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "border border-slate-200 rounded-2xl p-4 bg-slate-50/50"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1"
+  }, "\uCC38\uACE0 \uCD9C\uCC98 \uAE30\uB85D"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: currentWorksheet.transSource,
+    onChange: function onChange(e) {
+      var val = e.target.value;
+      setCurrentWorksheet(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, {
+          transSource: val
+        });
+      });
+      saveWorksheetField({
+        transSource: val
+      });
+    },
+    className: "w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500",
+    placeholder: "\uC815\uBCF4 \uCD9C\uCC98 \uC0AC\uC774\uD2B8\uB098 \uBB38\uD5CC \uB9C1\uD06C"
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-4"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-xs font-extrabold text-slate-700 block"
+  }, "\uBB38\uD654 \uC811\uBCC0 \uACB0\uACFC \uBD84\uB958 \uC120\uD0DD (\uD558\uB098\uB97C \uB9C8\uC6B0\uC2A4\uB85C \uC9C1\uC811 \uC9C0\uC815\uD558\uC138\uC694)"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 md:grid-cols-3 gap-3"
+  }, [{
+    val: 'coexistence',
+    icon: 'fa-layer-group',
+    color: 'amber',
+    label: '문화 병존',
+    desc: '고유 문화와 외래 문화가 결합이나 변형 없이 동일 시공간 속에 나란히 독자적으로 존속하는 양상.'
+  }, {
+    val: 'assimilation',
+    icon: 'fa-arrows-to-circle',
+    color: 'rose',
+    label: '문화 동화',
+    desc: '고유 문화 요소가 외래 문화에 흡수되거나 본래의 정체성을 상실하며 소멸해가는 양상.'
+  }, {
+    val: 'fusion',
+    icon: 'fa-shuffle',
+    color: 'emerald',
+    label: '문화 융합',
+    desc: '고유 문화와 외래 문화가 결합하여 기존에 없던 제3의 새로운 문화 요소가 탄생하는 양상.'
+  }].map(function (opt) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: opt.val,
+      onClick: function onClick() {
+        setCurrentWorksheet(function (prev) {
+          return _objectSpread(_objectSpread({}, prev), {}, {
+            resultType: opt.val
+          });
+        });
+        saveWorksheetField({
+          resultType: opt.val
+        });
+      },
+      className: "p-4 rounded-xl border-2 cursor-pointer transition flex flex-col justify-between ".concat(currentWorksheet.resultType === opt.val ? "bg-".concat(opt.color, "-50 border-").concat(opt.color, "-400 text-").concat(opt.color, "-900 shadow-sm") : 'bg-white border-slate-200 hover:border-slate-300')
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "font-bold text-xs"
+    }, /*#__PURE__*/React.createElement("i", {
+      className: "fa-solid ".concat(opt.icon, " text-").concat(opt.color, "-500")
+    }), " ", opt.label), /*#__PURE__*/React.createElement("p", {
+      className: "text-[10px] text-slate-400 mt-1.5 leading-relaxed"
+    }, opt.desc));
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-[10px] font-bold text-slate-500 mb-1"
+  }, "\uC120\uD0DD\uD55C \uACB0\uACFC \uC591\uC0C1\uC5D0 \uB300\uD55C \uC0C1\uC138 \uC124\uBA85"), /*#__PURE__*/React.createElement("textarea", {
+    rows: 3,
+    value: currentWorksheet.resultDesc,
+    onChange: function onChange(e) {
+      var val = e.target.value;
+      setCurrentWorksheet(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, {
+          resultDesc: val
+        });
+      });
+      saveWorksheetField({
+        resultDesc: val
+      });
+    },
+    className: "w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500",
+    placeholder: "\uACE0\uC720 \uC694\uC18C\uC640 \uC678\uB798 \uC694\uC18C\uC758 \uC794\uC874 \uAD6C\uC870, \uADF8\uB9AC\uACE0 \uC0C1\uD638 \uC720\uAE30\uC801 \uC870\uC728 \uBC0F \uC735\uD569\uC758 \uBC1C\uD604 \uACFC\uC815\uC744 \uAD50\uACFC \uC9C0\uC2DD \uAC1C\uB150\uC5D0 \uB9DE\uCDB0 \uAE30\uC7AC\uD558\uC138\uC694."
+  })))), /*#__PURE__*/React.createElement("div", {
+    className: "h-px bg-slate-100 my-4"
+  }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between mb-3"
+  }, /*#__PURE__*/React.createElement("h5", {
+    className: "font-extrabold text-slate-800 text-xs md:text-sm flex items-center gap-2 border-l-4 border-indigo-600 pl-2"
+  }, "3. \uD0D0\uAD6C \uC131\uCC30 \uBC0F \uAC1C\uBCC4 \uC18C\uAC10 \uC544\uCE74\uC774\uBE0C"), /*#__PURE__*/React.createElement("button", {
+    onClick: addReflectionRow,
+    className: "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-extrabold text-[11px] py-1.5 px-3 rounded-lg flex items-center gap-1 transition"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-plus"
+  }), " \uB0B4 \uC18C\uAC10 \uC791\uC131\uB780 \uCD94\uAC00")), /*#__PURE__*/React.createElement("div", {
+    className: "border border-slate-200 rounded-2xl overflow-hidden shadow-sm"
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "w-full text-left border-collapse text-xs"
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
+    className: "bg-slate-50 text-slate-500 font-extrabold border-b border-slate-200"
+  }, /*#__PURE__*/React.createElement("th", {
+    className: "py-3 px-4 w-1/4"
+  }, "\uB300\uC6D0(\uD559\uC0DD) \uC774\uB984"), /*#__PURE__*/React.createElement("th", {
+    className: "py-3 px-4"
+  }, "\uD0D0\uAD6C \uC131\uCC30 \uBC0F \uBE44\uD310 \uC18C\uAC10 \uD55C\uB9C8\uB514"), /*#__PURE__*/React.createElement("th", {
+    className: "py-3 px-4 w-16 text-center"
+  }, "\uAD00\uB9AC"))), /*#__PURE__*/React.createElement("tbody", {
+    className: "divide-y divide-slate-100"
+  }, currentWorksheet.reflections.map(function (ref, idx) {
+    return /*#__PURE__*/React.createElement("tr", {
+      key: idx,
+      className: "hover:bg-slate-50/50"
+    }, /*#__PURE__*/React.createElement("td", {
+      className: "py-3 px-4"
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "text",
+      value: ref.name,
+      onChange: function onChange(e) {
+        return handleReflectionChange(idx, 'name', e.target.value);
+      },
+      className: "w-full bg-transparent font-bold text-slate-700 focus:bg-white focus:ring-1 focus:ring-indigo-500 rounded px-1.5 py-1",
+      placeholder: "\uC870\uC6D0 \uC774\uB984"
+    })), /*#__PURE__*/React.createElement("td", {
+      className: "py-3 px-4"
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "text",
+      value: ref.text,
+      onChange: function onChange(e) {
+        return handleReflectionChange(idx, 'text', e.target.value);
+      },
+      className: "w-full bg-transparent focus:bg-white focus:ring-1 focus:ring-indigo-500 rounded px-1.5 py-1",
+      placeholder: "\uC774\uBC88 \uD0D0\uAD6C\uB97C \uD1B5\uD574 \uBB38\uD654 \uBCC0\uB3D9\uC5D0\uC11C \uBC30\uC6B4 \uC810\uC774\uB098 \uC778\uACF5\uC9C0\uB2A5 \uD0D0\uAD6C \uBE44\uD310 \uC9C0\uC810\uC744 \uAC04\uB2E8\uD788 \uC11C\uC220\uD558\uC138\uC694."
+    })), /*#__PURE__*/React.createElement("td", {
+      className: "py-3 px-4 text-center"
+    }, /*#__PURE__*/React.createElement("button", {
+      onClick: function onClick() {
+        return removeReflectionRow(idx);
+      },
+      className: "text-slate-400 hover:text-rose-600 p-1.5 rounded transition"
+    }, /*#__PURE__*/React.createElement("i", {
+      className: "fa-solid fa-trash-can"
+    }))));
+  })))))))), activeTab === 'ai_center' && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-8 animate-fadeIn"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-white rounded-3xl p-6 md:p-8 border border-slate-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "bg-emerald-100 text-emerald-800 text-xs font-black px-2.5 py-1 rounded-lg"
+  }, "AI \uC735\uD569 \uC218\uC5C5 \uD0D0\uAD6C \uC804\uB7B5"), /*#__PURE__*/React.createElement("h3", {
+    className: "text-lg md:text-xl font-bold text-slate-800"
+  }, "\uC2E0\uB8B0 \uAE30\uBC18 \uB300\uC8FC\uC81C \uC870\uC0AC \uC9C0\uC6D0\uC2E4"), /*#__PURE__*/React.createElement("p", {
+    className: "text-slate-500 text-xs md:text-sm max-w-2xl leading-relaxed"
+  }, "\uC778\uACF5\uC9C0\uB2A5\uC758 \uB2E8\uC21C \uD14D\uC2A4\uD2B8 \uB2F5\uBCC0(\uD658\uAC01 \uC591\uC0C1)\uC5D0 \uBB34\uBE44\uD310\uC801\uC73C\uB85C \uC758\uC874\uD558\uC9C0 \uC54A\uAE30 \uC704\uD574, \uAD50\uACFC \uAC1C\uB150(\uC804\uD30C \uADDC\uCE59)\uC744 \uAE30\uBC18\uC73C\uB85C \uBE44\uD310\uC801 \uC5F0\uACC4 \uAC80\uC99D\uC744 \uC124\uACC4\uD558\uC5EC \uC9C8\uBB38\uC744 \uC870\uD569\uD574 \uBCF4\uC138\uC694.")), /*#__PURE__*/React.createElement("a", {
+    href: "https://chatgpt.com",
+    target: "_blank",
+    rel: "noreferrer",
+    className: "bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-6 rounded-2xl shadow transition flex items-center gap-2 text-xs justify-center self-stretch md:self-auto"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-arrow-up-right-from-square"
+  }), " ChatGPT \uBB34\uB8CC \uC811\uC18D (\uBC14\uB85C \uAC00\uAE30)")), /*#__PURE__*/React.createElement("div", {
+    className: "bg-gradient-to-r from-slate-900 to-indigo-950 text-white rounded-3xl p-6 md:p-8 border border-slate-800 space-y-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "p-1.5 bg-indigo-500/30 rounded-lg text-indigo-300"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-book-open"
+  })), /*#__PURE__*/React.createElement("h4", {
+    className: "font-extrabold text-sm md:text-base text-indigo-100 uppercase tracking-wider"
+  }, "\uD0D0\uAD6C\uC5D0 \uBC14\uB85C \uC4F8 \uC218 \uC788\uB294 \uD504\uB86C\uD504\uD2B8 \uC9C8\uBB38 \uD15C\uD50C\uB9BF")), /*#__PURE__*/React.createElement("p", {
+    className: "text-slate-300 text-xs leading-relaxed max-w-3xl"
+  }, "\uC0DD\uC131\uD615 AI\uC5D0\uAC8C \uB2E8\uD3B8\uC801\uC73C\uB85C \uBA85\uC0AC\uB9CC \uBB3C\uC5B4\uBCF4\uB294 \uB300\uC2E0 \uC544\uB798 \uBAA8\uD615\uC744 \uC801\uC7AC\uC801\uC18C\uB85C \uBCF5\uC81C\uD574\uC11C \uC9C8\uBB38\uD558\uBA74 \uD55C\uCE35 \uC2EC\uB3C4 \uC788\uB294 \uBCF4\uACE0\uC11C \uAE30\uBC18 \uB370\uC774\uD130\uB97C \uCD94\uCD9C\uD574 \uC90D\uB2C8\uB2E4."), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 text-xs"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-800/80 p-4 rounded-xl border border-slate-700/50 space-y-1.5"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "font-bold text-amber-300"
+  }, "\uD83D\uDCA1 \uC694\uC778 \uBC0F \uACBD\uB85C \uBD84\uC11D\uC6A9 \uC9C8\uBB38(\uD504\uB86C\uD504\uD2B8) \uC608\uC2DC"), /*#__PURE__*/React.createElement("p", {
+    className: "text-slate-300 leading-relaxed text-[11px]"
+  }, "\"\uB0B4\uAC00 \uD0D0\uAD6C\uD558\uACE0 \uC2F6\uC740 \uD604\uC0C1\uC740 ", /*#__PURE__*/React.createElement("strong", null, "[\uC120\uC815\uD55C \uC8FC\uC81C]"), "\uC57C. \uC774 \uBB38\uD654\uAC00 \uC5B4\uB5BB\uAC8C ", /*#__PURE__*/React.createElement("strong", null, "\uBC1C\uC804"), "\uD558\uAC8C \uB418\uC5C8\uB294\uC9C0 \uBCC0\uB3D9 \uC694\uC778\uC744 \uC870\uC0AC\uD574\uC918. \uBCC0\uB3D9 \uC694\uC778\uC740 \uB0B4\uC7AC\uC801 \uC694\uC778(\uBC1C\uBA85, \uBC1C\uACAC), \uC678\uC7AC\uC801 \uC694\uC778(\uC9C1\uC811, \uAC04\uC811, \uC790\uADF9 \uC804\uD30C)\uAC00 \uC788\uC5B4. \uB0B4\uC7AC\uC801 \uC694\uC778\uACFC \uC678\uC7AC\uC801 \uC694\uC778\uC740 \uB0B4\uAC00 \uBD84\uB958\uD574\uB3C4 \uAD1C\uCC2E\uACE0, \uC2E0\uB8B0\uC131\uC744 \uAC80\uD1A0\uD560 \uC218 \uC788\uB3C4\uB85D \uC790\uB8CC\uC758 ", /*#__PURE__*/React.createElement("strong", null, "\uCD9C\uCC98"), " \uB9C1\uD06C\uB3C4 \uAC19\uC774 \uD45C\uC2DC\uD574\uC918.\"")), /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-800/80 p-4 rounded-xl border border-slate-700/50 space-y-1.5"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "font-bold text-sky-300"
+  }, "\uD83C\uDF71 \uACE0\uC720 \uC804\uD1B5 \uBE44\uAD50\uC6A9 \uC9C8\uBB38(\uD504\uB86C\uD504\uD2B8) \uC608\uC2DC"), /*#__PURE__*/React.createElement("p", {
+    className: "text-slate-300 leading-relaxed text-[11px]"
+  }, "\"\uC774 \uBB38\uD654\uAC00 \uBC1C\uC804\uD558\uAE30 \uC774\uC804\uC758 \uACFC\uAC70\uC758 ", /*#__PURE__*/React.createElement("strong", null, "\uACE0\uC720\uD55C \uBB38\uD654\uC758 \uC591\uC0C1"), "\uC740 \uC5B4\uB5A0\uD588\uB294\uC9C0 \uC870\uC0AC\uD574\uC918. \uD574\uC678\uC758 \uBB38\uD654\uC640 \uC811\uCD09\uD558\uC5EC \uC9C0\uAE08\uC758 \uBB38\uD654\uAC00 \uB9CC\uB4E4\uC5B4\uC84C\uB2E4\uBA74, \uACE0\uC720 \uBB38\uD654 \uC694\uC18C\uC5D0 \uC5B4\uB5A4 \uD574\uC678 \uBB38\uD654 \uC694\uC18C\uAC00 \uC811\uD569\uD55C \uAC78\uAE4C? \uC2E0\uB8B0\uC131\uC744 \uAC80\uD1A0\uD560 \uC218 \uC788\uB3C4\uB85D \uC790\uB8CC\uC758 ", /*#__PURE__*/React.createElement("strong", null, "\uCD9C\uCC98 \uB9C1\uD06C"), "\uB3C4 \uAC19\uC774 \uD45C\uC2DC\uD574\uC918.\"")))), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-4"
+  }, /*#__PURE__*/React.createElement("h4", {
+    className: "text-slate-800 font-extrabold text-sm md:text-base flex items-center gap-2"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-folder-open text-indigo-600"
+  }), " \uC601\uC5ED\uBCC4 \uC2E4\uC2DC\uAC04 \uAD50\uACFC \uCD94\uCC9C \uC18C\uC8FC\uC81C (\uCC38\uACE0\uC6A9)"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+  }, Object.entries(aiTopicRecommends).map(function (_ref16) {
+    var _ref17 = _slicedToArray(_ref16, 2),
+      key = _ref17[0],
+      item = _ref17[1];
+    return /*#__PURE__*/React.createElement("div", {
+      key: key,
+      className: "bg-white rounded-3xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between"
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center justify-between border-b border-slate-100 pb-3 mb-3"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "font-extrabold text-slate-800 text-xs md:text-sm"
+    }, "\uD83D\uDCCC ", key, " \uC601\uC5ED (", item.topic, ")"), /*#__PURE__*/React.createElement("span", {
+      className: "text-[10px] bg-slate-100 text-slate-500 font-bold px-2 py-0.5 rounded"
+    }, "\uC18C\uC8FC\uC81C \uC608\uC2DC")), /*#__PURE__*/React.createElement("div", {
+      className: "space-y-2"
+    }, item.cases.map(function (cs, idx) {
+      return /*#__PURE__*/React.createElement("div", {
+        key: idx,
+        className: "bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-start gap-2 text-xs text-slate-600"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "text-indigo-600 font-bold mt-0.5"
+      }, "\u2714"), /*#__PURE__*/React.createElement("span", null, cs));
+    }))));
+  }))))), showAdminModal && /*#__PURE__*/React.createElement("div", {
+    className: "fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs animate-fadeIn"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-white rounded-3xl w-full max-w-3xl shadow-2xl border border-slate-200 overflow-hidden animate-scaleUp max-h-[90vh] flex flex-col"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-900 text-white p-5 flex items-center justify-between flex-shrink-0"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-gear text-indigo-400"
+  }), /*#__PURE__*/React.createElement("h3", {
+    className: "font-extrabold text-sm"
+  }, "\uAD50\uC0AC \uC6D0\uACA9 \uACF5\uAC1C\uC218\uC5C5 \uD1B5\uD569 \uAD00\uB9AC \uD328\uB110")), /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      setShowAdminModal(false);
+      setIsAdminLoggedIn(false);
+      setAdminView('monitor');
+    },
+    className: "text-slate-400 hover:text-white text-xs font-bold bg-slate-800 px-3 py-1.5 rounded-lg transition"
+  }, "\uB2EB\uAE30")), !isAdminLoggedIn ? /*#__PURE__*/React.createElement("form", {
+    onSubmit: handleAdminLogin,
+    className: "p-6 md:p-8 space-y-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-xs font-bold text-slate-500 block"
+  }, "\uAD50\uC0AC\uC6A9 \uD328\uB110 \uBE44\uBC00\uBC88\uD638"), /*#__PURE__*/React.createElement("p", {
+    className: "text-[11px] text-slate-400"
+  }, "\uC218\uC5C5\uBC29\uC744 \uB9CC\uB4E4 \uB54C \uC124\uC815\uD55C \uAD00\uB9AC\uC790 \uBE44\uBC00\uBC88\uD638\uB97C \uC785\uB825\uD558\uBA74 \uD559\uC0DD\uB4E4\uC758 \uD574\uB3C5 \uC0C1\uD0DC\uB97C \uBAA8\uB2C8\uD130\uB9C1\uD558\uAC70\uB098 \uC218\uC5C5 \uC124\uC815\uC744 \uBCC0\uACBD\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.")), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-2"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "password",
+    placeholder: "\uAD00\uB9AC\uC790 \uBE44\uBC00\uBC88\uD638",
+    value: adminPassword,
+    onChange: function onChange(e) {
+      return setAdminPassword(e.target.value);
+    },
+    className: "flex-1 bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-xs focus:ring-2 focus:ring-indigo-500 font-bold"
+  }), /*#__PURE__*/React.createElement("button", {
+    type: "submit",
+    className: "bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2 rounded-xl text-xs transition"
+  }, "\uAC80\uC99D\uD558\uAE30"))) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "flex border-b border-slate-100 px-6 flex-shrink-0"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return setAdminView('monitor');
+    },
+    className: "py-3 px-4 text-xs font-bold border-b-2 transition ".concat(adminView === 'monitor' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-400 hover:text-slate-600')
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-chart-line mr-1.5"
+  }), " \uC2E4\uC2DC\uAC04 \uBAA8\uB2C8\uD130\uB9C1"), /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return setAdminView('settings');
+    },
+    className: "py-3 px-4 text-xs font-bold border-b-2 transition ".concat(adminView === 'settings' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-400 hover:text-slate-600')
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-sliders mr-1.5"
+  }), " \uC218\uC5C5 \uC124\uC815 \uBCC0\uACBD")), /*#__PURE__*/React.createElement("div", {
+    className: "p-6 md:p-8 space-y-6 overflow-y-auto flex-1"
+  }, adminView === 'monitor' && /*#__PURE__*/React.createElement(AdminMonitorPanel, {
+    allSubmissions: allSubmissions,
+    groupsData: groupsData,
+    topicOptions: topicOptions,
+    selectedGroup: selectedGroup,
+    onDeleteSpy: handleAdminDeleteSpy,
+    onClearAllSpies: handleAdminClearAllSpies,
+    onClearWorksheet: handleAdminClearWorksheet,
+    onUpdateGroupMeta: handleAdminUpdateGroupMeta
+  }), adminView === 'settings' && /*#__PURE__*/React.createElement(AdminSettingsPanel, {
+    classroom: classroom,
+    onSave: handleAdminUpdateClassroom,
+    showNotification: showNotification
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "p-4 border-t border-slate-100 flex-shrink-0"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      setIsAdminLoggedIn(false);
+      setAdminView('monitor');
+    },
+    className: "w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2 px-4 rounded-xl text-xs transition"
+  }, "\uAD50\uC0AC \uB300\uC2DC\uBCF4\uB4DC \uC548\uC2EC \uB85C\uADF8\uC544\uC6C3"))))), /*#__PURE__*/React.createElement("footer", {
+    className: "bg-slate-900 text-slate-400 border-t border-slate-800 py-6 text-xs text-center"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "max-w-7xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4"
+  }, /*#__PURE__*/React.createElement("p", null, "\xA9 2026 \uACE0\uB4F1\uD559\uAD50 \uC0AC\uD68C\uC640 \uBB38\uD654 \u2014 \uB514\uC9C0\uD138 \uAD50\uC218\uD559\uC2B5 \uACF5\uAC1C\uC218\uC5C5 \uD3EC\uD138"), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-4"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "hover:text-white transition cursor-pointer"
+  }, "\uAC1C\uC778\uC815\uBCF4\uCC98\uB9AC\uBC29\uCE68"), /*#__PURE__*/React.createElement("span", {
+    className: "hover:text-white transition cursor-pointer"
+  }, "\uC774\uC6A9\uC57D\uAD00")))));
+}
+// ============================================================
+// 교사 패널 - 모니터링 탭 (기존 기능: 스파이 로그 관리, 모둠별 리셋, 주제 변경)
+// ============================================================
+function AdminMonitorPanel(_ref18) {
+  var allSubmissions = _ref18.allSubmissions,
+    groupsData = _ref18.groupsData,
+    topicOptions = _ref18.topicOptions,
+    selectedGroup = _ref18.selectedGroup,
+    onDeleteSpy = _ref18.onDeleteSpy,
+    onClearAllSpies = _ref18.onClearAllSpies,
+    onClearWorksheet = _ref18.onClearWorksheet,
+    onUpdateGroupMeta = _ref18.onUpdateGroupMeta;
+  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h4", {
+    className: "font-bold text-slate-800 text-xs"
+  }, "A. \uC2A4\uD30C\uC774 \uAC8C\uC784 \uC81C\uCD9C \uC804\uCCB4 \uC0AD\uC81C \uC81C\uC5B4"), /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] text-slate-400"
+  }, "\uD559\uC0DD\uB4E4\uC758 \uC804\uCCB4 \uC2A4\uD30C\uC774 \uD574\uB3C5 \uB85C\uADF8\uB97C \uC601\uAD6C\uD788 \uCCAD\uC18C\uD569\uB2C8\uB2E4.")), /*#__PURE__*/React.createElement("button", {
+    onClick: onClearAllSpies,
+    className: "bg-rose-600 hover:bg-rose-700 text-white font-bold px-3 py-1.5 rounded-lg text-[10px] flex items-center gap-1 transition"
+  }, "\uC2A4\uD30C\uC774 \uC804\uCCB4 \uB9AC\uC14B")), /*#__PURE__*/React.createElement("div", {
+    className: "border border-slate-200 rounded-xl bg-white max-h-40 overflow-y-auto divide-y divide-slate-100"
+  }, allSubmissions.length === 0 ? /*#__PURE__*/React.createElement("div", {
+    className: "text-center text-[10px] text-slate-400 py-6"
+  }, "\uC81C\uCD9C\uB41C \uB370\uC774\uD130 \uD589\uC774 \uC874\uC7AC\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.") : allSubmissions.map(function (sub) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: sub.id,
+      className: "p-2 flex items-center justify-between text-[11px]"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "font-medium text-slate-600"
+    }, sub.group, "\uBAA8\uB460 - ", /*#__PURE__*/React.createElement("strong", null, sub.name), " (", sub.isCleared ? "해독성공" : "\uC5D0\uB7EC ".concat(sub.wrongCount, "\uAC1C"), ")"), /*#__PURE__*/React.createElement("button", {
+      onClick: function onClick() {
+        return onDeleteSpy(sub.id);
+      },
+      className: "text-rose-600 hover:underline font-bold text-[10px]"
+    }, "\uD589 \uC0AD\uC81C"));
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h4", {
+    className: "font-bold text-slate-800 text-xs"
+  }, "B. \uC2E4\uC2DC\uAC04 \uD65C\uB3D9\uC9C0 \uBCF4\uACE0\uC11C \uCD08\uAE30\uD654 \uBC0F \uD1B5\uC81C"), /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] text-slate-400"
+  }, "\uC120\uD0DD\uB41C \uBAA8\uB460\uC758 \uBCF4\uACE0\uC11C \uD544\uB4DC\uB97C \uAC15\uC81C \uB9AC\uC14B\uD558\uAC70\uB098, \uBAA8\uB460 \uBC30\uC815 \uC18C\uC8FC\uC81C\uB97C \uC6D0\uACA9\uC5D0\uC11C \uD1B5\uC81C \uC218\uC815\uD569\uB2C8\uB2E4.")), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap items-center gap-2"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-[11px] font-bold text-slate-600"
+  }, "\uB300\uC0C1 \uC9C0\uC815: "), /*#__PURE__*/React.createElement("span", {
+    className: "bg-indigo-100 text-indigo-800 text-xs font-extrabold px-2.5 py-1 rounded"
+  }, selectedGroup, "\uBAA8\uB460"), /*#__PURE__*/React.createElement("button", {
+    onClick: onClearWorksheet,
+    className: "ml-auto bg-slate-900 hover:bg-slate-800 text-white font-bold px-3.5 py-1.5 rounded-lg text-[10px] transition"
+  }, selectedGroup, "\uC870 \uD65C\uB3D9\uC9C0 \uC644\uC804 \uB9AC\uC14B")), /*#__PURE__*/React.createElement("div", {
+    className: "border-t border-slate-200 pt-3 mt-3"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-[10px] font-bold text-slate-500 block mb-2"
+  }, "\uAD50\uC0AC \uC2E4\uC2DC\uAC04 \uC6D0\uACA9 \uC8FC\uC81C \uAC15\uC81C \uBCC0\uACBD\uAE30"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"
+  }, groupsData.map(function (g) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: g.id,
+      className: "flex items-center justify-between p-2 bg-white rounded-lg border border-slate-100"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "font-bold text-slate-700"
+    }, g.id, "\uC870 (", g.members[0], " \uC678)"), /*#__PURE__*/React.createElement("select", {
+      value: g.topic,
+      onChange: function onChange(e) {
+        return onUpdateGroupMeta(g.id, e.target.value);
+      },
+      className: "bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-[10px]"
+    }, topicOptions.map(function (opt) {
+      return /*#__PURE__*/React.createElement("option", {
+        key: opt,
+        value: opt
+      }, opt);
+    })));
+  })))));
+}
+// ============================================================
+// 교사 패널 - 설정 변경 탭 (신규: 모둠/스파이게임/AI주제/기본정보 전체 수정)
+// ============================================================
+function AdminSettingsPanel(_ref19) {
+  var classroom = _ref19.classroom,
+    onSave = _ref19.onSave,
+    showNotification = _ref19.showNotification;
+  var _useState79 = useState('basic'),
+    _useState80 = _slicedToArray(_useState79, 2),
+    section = _useState80[0],
+    setSection = _useState80[1]; // basic | groups | spy | ai
+
+  // 로컬 편집 상태 (저장 버튼 누를 때만 Firestore 반영)
+  var _useState81 = useState(classroom.unitTitle || ''),
+    _useState82 = _slicedToArray(_useState81, 2),
+    unitTitle = _useState82[0],
+    setUnitTitle = _useState82[1];
+  var _useState83 = useState(classroom.unitSubtitle || ''),
+    _useState84 = _slicedToArray(_useState83, 2),
+    unitSubtitle = _useState84[0],
+    setUnitSubtitle = _useState84[1];
+  var _useState85 = useState(classroom.accessCode || ''),
+    _useState86 = _slicedToArray(_useState85, 2),
+    accessCode = _useState86[0],
+    setAccessCode = _useState86[1];
+  var _useState87 = useState(JSON.parse(JSON.stringify(classroom.groups || []))),
+    _useState88 = _slicedToArray(_useState87, 2),
+    groups = _useState88[0],
+    setGroups = _useState88[1];
+  var _useState89 = useState(_toConsumableArray(classroom.topicOptions || DEFAULT_TOPIC_OPTIONS)),
+    _useState90 = _slicedToArray(_useState89, 2),
+    topicOptions = _useState90[0],
+    setTopicOptions = _useState90[1];
+  var _useState91 = useState(classroom.spyGame ? classroom.spyGame.enabled : true),
+    _useState92 = _slicedToArray(_useState91, 2),
+    spyEnabled = _useState92[0],
+    setSpyEnabled = _useState92[1];
+  var _useState93 = useState(JSON.parse(JSON.stringify(classroom.spyGame && classroom.spyGame.options || DEFAULT_SPY_OPTIONS))),
+    _useState94 = _slicedToArray(_useState93, 2),
+    spyOptions = _useState94[0],
+    setSpyOptions = _useState94[1];
+  var _useState95 = useState(_objectSpread({}, classroom.spyGame && classroom.spyGame.correctAnswers || DEFAULT_SPY_ANSWERS)),
+    _useState96 = _slicedToArray(_useState95, 2),
+    spyAnswers = _useState96[0],
+    setSpyAnswers = _useState96[1];
+  var _useState97 = useState(classroom.spyGame && classroom.spyGame.certificateDate || ''),
+    _useState98 = _slicedToArray(_useState97, 2),
+    certificateDate = _useState98[0],
+    setCertificateDate = _useState98[1];
+  var _useState99 = useState(classroom.spyGame && classroom.spyGame.teacherSignature || ''),
+    _useState100 = _slicedToArray(_useState99, 2),
+    teacherSignature = _useState100[0],
+    setTeacherSignature = _useState100[1];
+  var _useState101 = useState(JSON.parse(JSON.stringify(classroom.aiTopicRecommends || DEFAULT_AI_TOPIC_RECOMMENDS))),
+    _useState102 = _slicedToArray(_useState101, 2),
+    aiTopics = _useState102[0],
+    setAiTopics = _useState102[1];
+
+  // ---------- 모둠 편집 헬퍼 ----------
+  var addGroup = function addGroup() {
+    var nextId = groups.length > 0 ? Math.max.apply(Math, _toConsumableArray(groups.map(function (g) {
+      return g.id;
+    }))) + 1 : 1;
+    setGroups([].concat(_toConsumableArray(groups), [{
+      id: nextId,
+      members: ['모둠원1', '모둠원2'],
+      topic: topicOptions[0] || '음식'
+    }]));
+  };
+  var removeGroup = function removeGroup(id) {
+    if (groups.length <= 1) return;
+    if (!window.confirm("".concat(id, "\uBAA8\uB460\uC744 \uC0AD\uC81C\uD558\uC2DC\uACA0\uC2B5\uB2C8\uAE4C? \uD574\uB2F9 \uBAA8\uB460\uC758 \uD65C\uB3D9\uC9C0 \uB370\uC774\uD130\uB294 \uC0AD\uC81C\uB418\uC9C0 \uC54A\uC9C0\uB9CC \uB354 \uC774\uC0C1 \uD654\uBA74\uC5D0 \uBCF4\uC774\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."))) return;
+    setGroups(groups.filter(function (g) {
+      return g.id !== id;
+    }));
+  };
+  var updateGroupMembers = function updateGroupMembers(id, text) {
+    var arr = text.split(',').map(function (s) {
+      return s.trim();
+    }).filter(Boolean);
+    setGroups(groups.map(function (g) {
+      return g.id === id ? _objectSpread(_objectSpread({}, g), {}, {
+        members: arr.length ? arr : ['']
+      }) : g;
+    }));
+  };
+  var updateGroupTopic = function updateGroupTopic(id, topic) {
+    setGroups(groups.map(function (g) {
+      return g.id === id ? _objectSpread(_objectSpread({}, g), {}, {
+        topic: topic
+      }) : g;
+    }));
+  };
+  var addTopicOption = function addTopicOption() {
+    return setTopicOptions([].concat(_toConsumableArray(topicOptions), ['새 주제']));
+  };
+  var updateTopicOption = function updateTopicOption(idx, val) {
+    var updated = _toConsumableArray(topicOptions);
+    var oldVal = updated[idx];
+    updated[idx] = val;
+    setTopicOptions(updated);
+    if (aiTopics[oldVal] && oldVal !== val) {
+      var newAi = _objectSpread({}, aiTopics);
+      newAi[val] = newAi[oldVal];
+      delete newAi[oldVal];
+      setAiTopics(newAi);
+    }
+  };
+  var removeTopicOption = function removeTopicOption(idx) {
+    if (topicOptions.length <= 1) return;
+    var removed = topicOptions[idx];
+    setTopicOptions(topicOptions.filter(function (_, i) {
+      return i !== idx;
+    }));
+    var newAi = _objectSpread({}, aiTopics);
+    delete newAi[removed];
+    setAiTopics(newAi);
+  };
+  var updateSpyOptionList = function updateSpyOptionList(field, text) {
+    var arr = text.split(',').map(function (s) {
+      return s.trim();
+    }).filter(Boolean);
+    setSpyOptions(function (prev) {
+      return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, field, arr));
+    });
+  };
+  var ensureAiTopic = function ensureAiTopic(topicKey) {
+    if (!aiTopics[topicKey]) {
+      setAiTopics(function (prev) {
+        return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, topicKey, {
+          topic: topicKey + ' 문화 변동',
+          cases: ['']
+        }));
+      });
+    }
+  };
+  var updateAiCase = function updateAiCase(topicKey, idx, val) {
+    setAiTopics(function (prev) {
+      var cur = prev[topicKey] || {
+        topic: topicKey,
+        cases: []
+      };
+      var cases = _toConsumableArray(cur.cases);
+      cases[idx] = val;
+      return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, topicKey, _objectSpread(_objectSpread({}, cur), {}, {
+        cases: cases
+      })));
+    });
+  };
+  var addAiCase = function addAiCase(topicKey) {
+    setAiTopics(function (prev) {
+      var cur = prev[topicKey] || {
+        topic: topicKey,
+        cases: []
+      };
+      return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, topicKey, _objectSpread(_objectSpread({}, cur), {}, {
+        cases: [].concat(_toConsumableArray(cur.cases), [''])
+      })));
+    });
+  };
+  var removeAiCase = function removeAiCase(topicKey, idx) {
+    setAiTopics(function (prev) {
+      var cur = prev[topicKey] || {
+        topic: topicKey,
+        cases: []
+      };
+      return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, topicKey, _objectSpread(_objectSpread({}, cur), {}, {
+        cases: cur.cases.filter(function (_, i) {
+          return i !== idx;
+        })
+      })));
+    });
+  };
+  var updateAiTopicLabel = function updateAiTopicLabel(topicKey, val) {
+    setAiTopics(function (prev) {
+      return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, topicKey, _objectSpread(_objectSpread({}, prev[topicKey] || {
+        cases: ['']
+      }), {}, {
+        topic: val
+      })));
+    });
+  };
+  var handleSaveBasic = function handleSaveBasic() {
+    onSave({
+      unitTitle: unitTitle,
+      unitSubtitle: unitSubtitle,
+      accessCode: accessCode.trim()
+    });
+  };
+  var handleSaveGroups = function handleSaveGroups() {
+    onSave({
+      groups: groups,
+      topicOptions: topicOptions
+    });
+  };
+  var handleSaveSpy = function handleSaveSpy() {
+    onSave({
+      spyGame: {
+        enabled: spyEnabled,
+        options: spyOptions,
+        correctAnswers: spyAnswers,
+        certificateDate: certificateDate,
+        teacherSignature: teacherSignature
+      }
+    });
+  };
+  var handleSaveAi = function handleSaveAi() {
+    onSave({
+      aiTopicRecommends: aiTopics
+    });
+  };
+  var sections = [{
+    key: 'basic',
+    label: '기본 정보',
+    icon: 'fa-id-card'
+  }, {
+    key: 'groups',
+    label: '모둠 구성',
+    icon: 'fa-users'
+  }, {
+    key: 'spy',
+    label: '스파이게임',
+    icon: 'fa-user-secret'
+  }, {
+    key: 'ai',
+    label: 'AI 추천주제',
+    icon: 'fa-robot'
+  }];
+  return /*#__PURE__*/React.createElement("div", {
+    className: "space-y-5"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-2 overflow-x-auto pb-1"
+  }, sections.map(function (s) {
+    return /*#__PURE__*/React.createElement("button", {
+      key: s.key,
+      onClick: function onClick() {
+        return setSection(s.key);
+      },
+      className: "flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ".concat(section === s.key ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')
+    }, /*#__PURE__*/React.createElement("i", {
+      className: "fa-solid ".concat(s.icon)
+    }), " ", s.label);
+  })), section === 'basic' && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-4 animate-fadeIn"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uB2E8\uC6D0 \uC81C\uBAA9"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: unitTitle,
+    onChange: function onChange(e) {
+      return setUnitTitle(e.target.value);
+    },
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uCC28\uC2DC \uBD80\uC81C\uBAA9"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: unitSubtitle,
+    onChange: function onChange(e) {
+      return setUnitSubtitle(e.target.value);
+    },
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uD559\uC0DD\uC6A9 \uC811\uC18D\uCF54\uB4DC"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: accessCode,
+    onChange: function onChange(e) {
+      return setAccessCode(e.target.value);
+    },
+    className: "w-full bg-amber-50/70 border-2 border-amber-200 rounded-xl px-3.5 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400"
+  }), /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] text-slate-400 mt-1"
+  }, "\u26A0\uFE0F \uC811\uC18D\uCF54\uB4DC\uB97C \uBC14\uAFB8\uBA74 \uAE30\uC874\uC5D0 \uC548\uB0B4\uD55C \uCF54\uB4DC\uB85C\uB294 \uD559\uC0DD\uB4E4\uC774 \uC785\uC7A5\uD560 \uC218 \uC5C6\uAC8C \uB429\uB2C8\uB2E4. \uBCC0\uACBD \uC2DC \uD559\uC0DD\uB4E4\uC5D0\uAC8C \uB2E4\uC2DC \uC548\uB0B4\uD574 \uC8FC\uC138\uC694.")), /*#__PURE__*/React.createElement("button", {
+    onClick: handleSaveBasic,
+    className: "bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs transition"
+  }, "\uAE30\uBCF8 \uC815\uBCF4 \uC800\uC7A5")), section === 'groups' && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-5 animate-fadeIn"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uD0D0\uAD6C \uC18C\uC8FC\uC81C \uC120\uD0DD\uC9C0"), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2"
+  }, topicOptions.map(function (opt, idx) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: idx,
+      className: "flex gap-2"
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "text",
+      value: opt,
+      onChange: function onChange(e) {
+        return updateTopicOption(idx, e.target.value);
+      },
+      className: "flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+    }), /*#__PURE__*/React.createElement("button", {
+      onClick: function onClick() {
+        return removeTopicOption(idx);
+      },
+      className: "text-slate-400 hover:text-rose-600 px-2"
+    }, /*#__PURE__*/React.createElement("i", {
+      className: "fa-solid fa-trash-can"
+    })));
+  }), /*#__PURE__*/React.createElement("button", {
+    onClick: addTopicOption,
+    className: "text-xs font-bold text-indigo-600 hover:underline"
+  }, "+ \uC8FC\uC81C \uCD94\uAC00"))), /*#__PURE__*/React.createElement("div", {
+    className: "h-px bg-slate-100"
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-xs font-bold text-slate-700"
+  }, "\uBAA8\uB460 \uBAA9\uB85D"), /*#__PURE__*/React.createElement("button", {
+    onClick: addGroup,
+    className: "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs py-1.5 px-3 rounded-lg flex items-center gap-1"
+  }, /*#__PURE__*/React.createElement("i", {
+    className: "fa-solid fa-plus"
+  }), " \uBAA8\uB460 \uCD94\uAC00")), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-3"
+  }, groups.map(function (g) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: g.id,
+      className: "bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center justify-between"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "bg-indigo-100 text-indigo-800 text-xs font-extrabold px-2.5 py-1 rounded"
+    }, g.id, "\uBAA8\uB460"), /*#__PURE__*/React.createElement("button", {
+      onClick: function onClick() {
+        return removeGroup(g.id);
+      },
+      className: "text-slate-400 hover:text-rose-600 text-xs"
+    }, /*#__PURE__*/React.createElement("i", {
+      className: "fa-solid fa-trash-can"
+    }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+      className: "block text-[10px] font-bold text-slate-500 mb-1"
+    }, "\uBAA8\uB460\uC6D0 (\uC27C\uD45C\uB85C \uAD6C\uBD84)"), /*#__PURE__*/React.createElement("input", {
+      type: "text",
+      defaultValue: g.members.join(', '),
+      onBlur: function onBlur(e) {
+        return updateGroupMembers(g.id, e.target.value);
+      },
+      className: "w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
+    })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+      className: "block text-[10px] font-bold text-slate-500 mb-1"
+    }, "\uB2F4\uB2F9 \uC8FC\uC81C"), /*#__PURE__*/React.createElement("select", {
+      value: g.topic,
+      onChange: function onChange(e) {
+        return updateGroupTopic(g.id, e.target.value);
+      },
+      className: "w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+    }, topicOptions.map(function (opt) {
+      return /*#__PURE__*/React.createElement("option", {
+        key: opt,
+        value: opt
+      }, opt);
+    }))));
+  })), /*#__PURE__*/React.createElement("button", {
+    onClick: handleSaveGroups,
+    className: "bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs transition"
+  }, "\uBAA8\uB460 \uC124\uC815 \uC800\uC7A5")), section === 'spy' && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-5 animate-fadeIn"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: spyEnabled,
+    onChange: function onChange(e) {
+      return setSpyEnabled(e.target.checked);
+    },
+    className: "rounded text-indigo-600"
+  }), "\uBB38\uD654 \uC2A4\uD30C\uC774 \uAC8C\uC784 \uC0AC\uC6A9"), spyEnabled && /*#__PURE__*/React.createElement(React.Fragment, null, [{
+    key: 'region',
+    label: '1단계: 접선 지역'
+  }, {
+    key: 'place',
+    label: '2단계: 접선 장소'
+  }, {
+    key: 'item',
+    label: '3단계: 가져갈 암호 물건'
+  }, {
+    key: 'contact',
+    label: '4단계: 비밀 접선 인물'
+  }].map(function (_ref20) {
+    var key = _ref20.key,
+      label = _ref20.label;
+    return /*#__PURE__*/React.createElement("div", {
+      key: key,
+      className: "bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2"
+    }, /*#__PURE__*/React.createElement("label", {
+      className: "block text-xs font-bold text-slate-700"
+    }, label), /*#__PURE__*/React.createElement("input", {
+      type: "text",
+      defaultValue: spyOptions[key].join(', '),
+      onBlur: function onBlur(e) {
+        return updateSpyOptionList(key, e.target.value);
+      },
+      className: "w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
+    }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+      className: "block text-[10px] font-bold text-slate-500 mb-1"
+    }, "\uC815\uB2F5 \uC120\uD0DD"), /*#__PURE__*/React.createElement("select", {
+      value: spyAnswers[key],
+      onChange: function onChange(e) {
+        return setSpyAnswers(function (prev) {
+          return _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, key, e.target.value));
+        });
+      },
+      className: "w-full bg-amber-50/70 border-2 border-amber-200 rounded-lg px-3 py-2 text-xs font-bold text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
+    }, spyOptions[key].map(function (opt) {
+      return /*#__PURE__*/React.createElement("option", {
+        key: opt,
+        value: opt
+      }, opt);
+    }))));
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 sm:grid-cols-2 gap-4"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uC778\uC99D\uC11C \uBC1C\uAE09\uC77C"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: certificateDate,
+    onChange: function onChange(e) {
+      return setCertificateDate(e.target.value);
+    },
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-500 mb-1.5"
+  }, "\uC778\uC99D\uC11C \uC11C\uBA85 \uBB38\uAD6C"), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: teacherSignature,
+    onChange: function onChange(e) {
+      return setTeacherSignature(e.target.value);
+    },
+    className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+  })))), /*#__PURE__*/React.createElement("button", {
+    onClick: handleSaveSpy,
+    className: "bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs transition"
+  }, "\uC2A4\uD30C\uC774\uAC8C\uC784 \uC124\uC815 \uC800\uC7A5")), section === 'ai' && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-4 animate-fadeIn"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "space-y-4 max-h-[420px] overflow-y-auto pr-1"
+  }, topicOptions.map(function (topicKey) {
+    ensureAiTopic(topicKey);
+    var data = aiTopics[topicKey] || {
+      topic: topicKey,
+      cases: ['']
+    };
+    return /*#__PURE__*/React.createElement("div", {
+      key: topicKey,
+      className: "bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "bg-indigo-100 text-indigo-800 text-[11px] font-extrabold px-2.5 py-1 rounded"
+    }, "\uD83D\uDCCC ", topicKey), /*#__PURE__*/React.createElement("input", {
+      type: "text",
+      value: data.topic,
+      onChange: function onChange(e) {
+        return updateAiTopicLabel(topicKey, e.target.value);
+      },
+      className: "w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+    }), /*#__PURE__*/React.createElement("div", {
+      className: "space-y-1.5"
+    }, data.cases.map(function (cs, idx) {
+      return /*#__PURE__*/React.createElement("div", {
+        key: idx,
+        className: "flex gap-2"
+      }, /*#__PURE__*/React.createElement("input", {
+        type: "text",
+        value: cs,
+        onChange: function onChange(e) {
+          return updateAiCase(topicKey, idx, e.target.value);
+        },
+        className: "flex-1 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      }), /*#__PURE__*/React.createElement("button", {
+        onClick: function onClick() {
+          return removeAiCase(topicKey, idx);
+        },
+        className: "text-slate-400 hover:text-rose-600 px-1.5"
+      }, /*#__PURE__*/React.createElement("i", {
+        className: "fa-solid fa-xmark"
+      })));
+    })), /*#__PURE__*/React.createElement("button", {
+      onClick: function onClick() {
+        return addAiCase(topicKey);
+      },
+      className: "text-[11px] font-bold text-indigo-600 hover:underline"
+    }, "+ \uC0AC\uB840 \uCD94\uAC00"));
+  })), /*#__PURE__*/React.createElement("button", {
+    onClick: handleSaveAi,
+    className: "bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs transition"
+  }, "AI \uCD94\uCC9C\uC8FC\uC81C \uC800\uC7A5")));
+}
+// 모둠 카드 서브 컴포넌트
+function GroupCard(_ref21) {
+  var group = _ref21.group,
+    onClick = _ref21.onClick,
+    classroomId = _ref21.classroomId;
+  var _useState103 = useState(''),
+    _useState104 = _slicedToArray(_useState103, 2),
+    leaderName = _useState104[0],
+    setLeaderName = _useState104[1];
+  var _useState105 = useState(group.topic),
+    _useState106 = _slicedToArray(_useState105, 2),
+    realtimeTopic = _useState106[0],
+    setRealtimeTopic = _useState106[1];
+  useEffect(function () {
+    if (!window.firebaseDb || !classroomId) return;
+    var db = window.firebaseDb;
+    var wsDocRef = window.fsDoc(db, 'classrooms', classroomId, 'worksheets', "group_".concat(group.id));
+    var unsubscribe = window.fsOnSnapshot(wsDocRef, function (snapshot) {
+      if (snapshot.exists()) {
+        var data = snapshot.data();
+        setLeaderName(data.groupLeader || '');
+        setRealtimeTopic(data.groupTopic || group.topic);
+      }
+    });
+    return function () {
+      return unsubscribe();
+    };
+  }, [group, classroomId]);
+  return /*#__PURE__*/React.createElement("div", {
+    onClick: onClick,
+    className: "bg-white hover:border-indigo-400 border border-slate-200 rounded-3xl p-5 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between mb-3"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "bg-indigo-50 text-indigo-700 text-xs font-extrabold px-3 py-1 rounded-lg"
+  }, "\uBAA8\uB460 ", group.id), /*#__PURE__*/React.createElement("span", {
+    className: "bg-amber-100/80 text-amber-900 text-xs font-bold px-2.5 py-1 rounded-lg flex items-center gap-1"
+  }, "\uD83D\uDCCC \uC8FC\uC81C: ", realtimeTopic)), /*#__PURE__*/React.createElement("div", {
+    className: "mb-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-[10px] text-slate-400 mb-1"
+  }, "\uBAA8\uB460\uC6D0 \uBA85\uB2E8 (\uD06C\uB77C\uC6B4\uC740 \uC870\uC7A5 \uD45C\uC2DC)"), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap gap-1.5"
+  }, group.members.map(function (member, idx) {
+    var isLeader = leaderName === member;
+    return /*#__PURE__*/React.createElement("span", {
+      key: idx,
+      className: "text-xs px-2.5 py-1 rounded-md font-bold ".concat(isLeader ? 'bg-amber-50 text-amber-800 border-2 border-amber-300 shadow-xs' : 'bg-slate-50 text-slate-700 border border-slate-100')
+    }, member, " ", isLeader && '👑');
+  })))), /*#__PURE__*/React.createElement("div", {
+    className: "pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-indigo-600 font-bold"
+  }, /*#__PURE__*/React.createElement("span", null, "\uC2E4\uC2DC\uAC04 \uD65C\uB3D9\uBCF4\uACE0\uC11C \uC791\uC131\uD558\uAE30"), /*#__PURE__*/React.createElement("span", null, "\u2192")));
+}
+
+// ============================================================
+// 최상위 라우터: 랜딩 화면 ↔ 수업 생성 마법사 ↔ 교실(ClassroomApp)
+// ============================================================
+function RootApp() {
+  var _useState107 = useState('checking'),
+    _useState108 = _slicedToArray(_useState107, 2),
+    view = _useState108[0],
+    setView = _useState108[1]; // checking | landing | wizard | classroom
+  var _useState109 = useState(null),
+    _useState110 = _slicedToArray(_useState109, 2),
+    activeClassroomId = _useState110[0],
+    setActiveClassroomId = _useState110[1];
+  var _useState111 = useState(null),
+    _useState112 = _slicedToArray(_useState111, 2),
+    wizardPrefill = _useState112[0],
+    setWizardPrefill = _useState112[1];
+  var _useState113 = useState(''),
+    _useState114 = _slicedToArray(_useState113, 2),
+    manageError = _useState114[0],
+    setManageError = _useState114[1];
+  var _useState115 = useState(false),
+    _useState116 = _slicedToArray(_useState115, 2),
+    authReady = _useState116[0],
+    setAuthReady = _useState116[1];
+
+  // 0. 전역 Firebase 인증 초기화 (앱 시작 시 단 한번, 어떤 화면이든 상관없이)
+  // 마법사에서 "수업방 만들기"를 누르거나 랜딩에서 "입장하기"를 누를 때도
+  // Firestore 쓰기/읽기 권한(request.auth != null)이 필요하므로,
+  // ClassroomApp에 들어가기 전부터 미리 로그인을 끝내둔다.
+  useEffect(function () {
+    var unsubscribe = null;
+    var checkFirebase = setInterval(function () {
+      if (window.firebaseAuth && window.firebaseDb) {
+        clearInterval(checkFirebase);
+        window.firebaseSignInAnonymously(window.firebaseAuth).catch(function (err) {
+          console.error('익명 로그인 초기화 오류:', err);
+        });
+        unsubscribe = window.firebaseOnAuthStateChanged(window.firebaseAuth, function (usr) {
+          if (usr) setAuthReady(true);
+        });
+      }
+    }, 100);
+    return function () {
+      clearInterval(checkFirebase);
+      if (unsubscribe) unsubscribe();
+    };
+  }, []);
+
+  // 첫 로드 시 로컬 세션 확인 -> 있으면 바로 교실로 진입
+  useEffect(function () {
+    var checkExistingSession = function checkExistingSession() {
+      var session = getLocalSession();
+      if (session && session.classroomId) {
+        setActiveClassroomId(session.classroomId);
+        setView('classroom');
+      } else {
+        setView('landing');
+      }
+    };
+    checkExistingSession();
+  }, []);
+  var handleEnterClassroom = function handleEnterClassroom(classroomId) {
+    setActiveClassroomId(classroomId);
+    setView('classroom');
+  };
+  var handleStartCreate = function handleStartCreate() {
+    setWizardPrefill(null);
+    setView('wizard');
+  };
+  var handleCreated = function handleCreated(classroomId) {
+    setActiveClassroomId(classroomId);
+    setView('classroom');
+  };
+  var handleExitClassroom = function handleExitClassroom() {
+    setActiveClassroomId(null);
+    setView('landing');
+  };
+
+  // 교사가 "기존 수업방 관리하기"를 선택했을 때: 학교명+코드로 classroom 존재 확인 후 입장
+  // (관리자 비밀번호는 ClassroomApp 내부 모달에서 별도로 확인)
+  var handleManageExisting = /*#__PURE__*/function () {
+    var _ref22 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee1(schoolName, accessCode, fromRecent) {
+      var classroomId, isAuthed, db, ref, snap, _t1;
+      return _regenerator().w(function (_context1) {
+        while (1) switch (_context1.p = _context1.n) {
+          case 0:
+            setManageError('');
+            if (!(!schoolName || !accessCode)) {
+              _context1.n = 1;
+              break;
+            }
+            alert('학교명과 접속코드를 입력해 주세요.');
+            return _context1.a(2);
+          case 1:
+            classroomId = buildClassroomId(schoolName, accessCode);
+            _context1.p = 2;
+            _context1.n = 3;
+            return waitForAuth();
+          case 3:
+            isAuthed = _context1.v;
+            if (isAuthed) {
+              _context1.n = 4;
+              break;
+            }
+            alert('서버 인증 연결이 지연되고 있습니다. 인터넷 연결을 확인하고 잠시 후 다시 시도해 주세요.');
+            return _context1.a(2);
+          case 4:
+            db = window.firebaseDb;
+            if (db) {
+              _context1.n = 5;
+              break;
+            }
+            alert('서버에 연결 중입니다. 잠시 후 다시 시도해 주세요.');
+            return _context1.a(2);
+          case 5:
+            ref = window.fsDoc(db, 'classrooms', classroomId);
+            _context1.n = 6;
+            return window.fsGetDoc(ref);
+          case 6:
+            snap = _context1.v;
+            if (snap.exists()) {
+              _context1.n = 7;
+              break;
+            }
+            alert('해당 학교명과 접속코드로 만들어진 수업방을 찾을 수 없습니다.');
+            return _context1.a(2);
+          case 7:
+            setLocalSession({
+              classroomId: classroomId,
+              schoolName: schoolName,
+              role: 'teacher'
+            });
+            setActiveClassroomId(classroomId);
+            setView('classroom');
+            _context1.n = 9;
+            break;
+          case 8:
+            _context1.p = 8;
+            _t1 = _context1.v;
+            console.error(_t1);
+            alert('확인 중 오류가 발생했습니다. 다시 시도해 주세요.');
+          case 9:
+            return _context1.a(2);
+        }
+      }, _callee1, null, [[2, 8]]);
+    }));
+    return function handleManageExisting(_x8, _x9, _x0) {
+      return _ref22.apply(this, arguments);
+    };
+  }();
+  if (view === 'checking') {
+    return /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center justify-center min-h-screen bg-slate-900 text-white"
+    }, /*#__PURE__*/React.createElement("i", {
+      className: "fa-solid fa-spinner fa-spin text-3xl text-indigo-400"
+    }));
+  }
+  if (view === 'wizard') {
+    return /*#__PURE__*/React.createElement(CreateClassroomWizard, {
+      onCreated: handleCreated,
+      onCancel: function onCancel() {
+        return setView('landing');
+      },
+      prefill: wizardPrefill
+    });
+  }
+  if (view === 'classroom' && activeClassroomId) {
+    return /*#__PURE__*/React.createElement(ClassroomApp, {
+      classroomId: activeClassroomId,
+      onExit: handleExitClassroom
+    });
+  }
+  return /*#__PURE__*/React.createElement(LandingScreen, {
+    onEnterClassroom: handleEnterClassroom,
+    onStartCreate: handleStartCreate,
+    onManageExisting: handleManageExisting
+  });
+}
+var root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(/*#__PURE__*/React.createElement(RootApp, null));
+  </script>
+</body>
+</html>
