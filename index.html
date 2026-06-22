@@ -231,7 +231,7 @@ var BLANK_WORKSHEET = {
 // ============================================================
 
 // 학교명+코드를 정규화하여 classroomId(Firestore 문서ID)로 변환
-// 예: "광주고등학교" + "0519" -> "광주고등학교_0519" (공백 제거, 소문자 비교는 하지 않음 - 한글 특성)
+// 예: "OO고등학교" + "0519" -> "OO고등학교_0519" (공백 제거, 소문자 비교는 하지 않음 - 한글 특성)
 function buildClassroomId(schoolName, accessCode) {
   var s = (schoolName || '').trim().replace(/\s+/g, '');
   var c = (accessCode || '').trim().replace(/\s+/g, '');
@@ -450,7 +450,7 @@ function LandingScreen(_ref) {
     onChange: function onChange(e) {
       return setSchoolName(e.target.value);
     },
-    placeholder: "\uC608: \uD55C\uBE5B\uACE0\uB4F1\uD559\uAD50",
+    placeholder: "\uC608: OO\uACE0\uB4F1\uD559\uAD50",
     className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
   })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
     className: "block text-xs font-bold text-slate-500 mb-1.5"
@@ -902,7 +902,7 @@ function CreateClassroomWizard(_ref3) {
     onChange: function onChange(e) {
       return setSchoolName(e.target.value);
     },
-    placeholder: "\uC608: \uD55C\uBE5B\uACE0\uB4F1\uD559\uAD50",
+    placeholder: "\uC608: OO\uACE0\uB4F1\uD559\uAD50",
     className: "w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
   })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
     className: "block text-xs font-bold text-slate-500 mb-1.5"
